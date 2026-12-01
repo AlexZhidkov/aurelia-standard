@@ -1,0 +1,412 @@
+import type {
+  ConceptTag,
+  CrisisType,
+  EconomicVars,
+  EventKind,
+  GameFlags,
+  GameRun,
+  GameStatus,
+  RegimeKey,
+  SocietyGrade,
+  TurnDecisionInput,
+  TurnHistoryEntry,
+} from "./types.ts";
+
+export const MAX_TURNS = 32;
+export const BASE_UPKEEP = 120;
+export const FOREIGN_LOAN_AMOUNT = 300;
+export const DEBT_QUARTERLY_RATE = 0.04;
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function createInitialRunState(
+  id: string,
+  rng: () => number = Math.random,
+  now: number = Date.now(),
+): GameRun {
+  const nextShockTurn = 4 + Math.floor(rng() * 3); // 4..6
+
+  return {
+    id,
+    turn: 1,
+    maxTurns: MAX_TURNS,
+    status: "ACTIVE",
+    endReason: null,
+    finalScore: null,
+    finalGrade: null,
+    vars: {
+      goldReserves: 1000,
+      moneySupply: 1000,
+      realCapital: 100,
+      timePreference: 20,
+      foreignDebt: 0,
+      approval: 60,
+      treasuryCash: 150,
+    },
+    flags: {
+      goldStandardActive: true,
+      priceControlsTurnsLeft: 0,
+      blackMarketSeverity: 0,
+      capitalGrowthPenaltyTurns: 0,
+    },
+    cantillonQueue: [],
+    shocks: {
+      nextShockTurn,
+      usedShockIds: [],
+    },
+    usedRoutineIds: [],
+    usedBriefingIds: [],
+    history: [
+      {
+        turn: 1,
+        decisionTitle: "Inauguration Baseline",
+        taxRate: 15,
+        moneyPrinted: 0,
+        loanTaken: 0,
+        taxRevenue: 150,
+        inflationRate: 0,
+        realCapital: 100,
+        moneySupply: 1000,
+        approval: 60,
+        treasuryCash: 150,
+        foreignDebt: 0,
+        goldStandardActive: true,
+        conceptTags: [],
+      },
+    ],
+    currentEvent: null,
+    currentBriefings: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function getLastVisibleInflation(run: GameRun): number {
+  if (run.history.length === 0) return 0;
+  return run.history[run.history.length - 1].inflationRate;
+}
+
+export function getLastTaxRevenue(run: GameRun): number {
+  if (run.history.length === 0) return 150;
+  return run.history[run.history.length - 1].taxRevenue;
+}
+
+export function areEmergencyLeversUnlocked(
+  vars: EconomicVars,
+  lastVisibleInflation: number,
+): boolean {
+  return vars.treasuryCash < 50 || lastVisibleInflation > 0.15;
+}
+
+export function getMaxMoneyPrint(vars: EconomicVars, flags: GameFlags): number {
+  if (!flags.goldStandardActive) {
+    return 500;
+  }
+  const headroom = Math.floor(vars.goldReserves - vars.moneySupply);
+  return clamp(headroom, 0, 500);
+}
+
+export function computeSocietyGrade(score: number): SocietyGrade {
+  if (score >= 110) return "S";
+  if (score >= 90) return "A";
+  if (score >= 75) return "B";
+  if (score >= 60) return "C";
+  if (score >= 45) return "D";
+  return "F";
+}
+
+export function computeFinalScore(vars: EconomicVars, flags: GameFlags): number {
+  const soundMoneyScore =
+    (flags.goldStandardActive ? 40 : 0) +
+    Math.max(0, 60 - Math.max(0, vars.moneySupply - 1000) / 50);
+
+  return vars.realCapital * 0.6 + soundMoneyScore * 0.4 - vars.foreignDebt / 50;
+}
+
+export function resolveTurn(
+  run: GameRun,
+  decision: TurnDecisionInput,
+  now: number = Date.now(),
+): GameRun {
+  if (run.status !== "ACTIVE") {
+    return run;
+  }
+
+  const turn = run.turn;
+  const vars: EconomicVars = { ...run.vars };
+  const flags: GameFlags = { ...run.flags };
+  const tags = new Set<ConceptTag>();
+
+  const lastVisibleInflation = getLastVisibleInflation(run);
+  const emergencyUnlocked = areEmergencyLeversUnlocked(vars, lastVisibleInflation);
+
+  // Apply Policy Card choice deltas
+  const deltas = decision.choiceDeltas;
+  if (deltas.treasuryCash) vars.treasuryCash += deltas.treasuryCash;
+  if (deltas.approval) vars.approval += deltas.approval;
+  if (deltas.realCapital) vars.realCapital = Math.max(0, vars.realCapital + deltas.realCapital);
+  if (deltas.goldReserves) vars.goldReserves = Math.max(0, vars.goldReserves + deltas.goldReserves);
+  if (deltas.timePreference) vars.timePreference = clamp(vars.timePreference + deltas.timePreference, 5, 100);
+  if (deltas.blackMarketSeverity) {
+    flags.blackMarketSeverity = Math.max(0, flags.blackMarketSeverity + deltas.blackMarketSeverity);
+  }
+  if (deltas.capitalGrowthPenaltyTurns) {
+    flags.capitalGrowthPenaltyTurns = Math.max(
+      flags.capitalGrowthPenaltyTurns,
+      deltas.capitalGrowthPenaltyTurns,
+    );
+  }
+  if (deltas.suspendGold && flags.goldStandardActive) {
+    flags.goldStandardActive = false;
+    tags.add("FIAT_TRANSITION");
+  }
+  if (decision.choiceConceptTag) {
+    tags.add(decision.choiceConceptTag);
+  }
+
+  // Apply Emergency Levers (if unlocked)
+  let loanTaken = 0;
+  if (emergencyUnlocked) {
+    if (decision.emergencyActions.suspendGold && flags.goldStandardActive) {
+      flags.goldStandardActive = false;
+      tags.add("FIAT_TRANSITION");
+    }
+    if (decision.emergencyActions.takeForeignLoan) {
+      loanTaken = FOREIGN_LOAN_AMOUNT;
+      tags.add("DEBT_SLAVERY");
+    }
+    if (decision.emergencyActions.enactPriceControls && flags.priceControlsTurnsLeft === 0) {
+      flags.priceControlsTurnsLeft = 2;
+      tags.add("PRICE_CONTROLS");
+    }
+  }
+
+  const taxRate = clamp(Math.round(decision.taxRate), 5, 60);
+  const maxPrint = getMaxMoneyPrint(vars, flags);
+  const moneyPrinted = clamp(Math.round(decision.moneyPrinted), 0, maxPrint);
+
+  // Step 1: Fiscal Collection & Debt Service
+  const taxRevenue = vars.realCapital * (taxRate / 100) * 10;
+  const debtInterest = vars.foreignDebt * DEBT_QUARTERLY_RATE;
+  vars.treasuryCash += taxRevenue + moneyPrinted + loanTaken - debtInterest - BASE_UPKEEP;
+  vars.foreignDebt += loanTaken;
+
+  if (vars.treasuryCash < 0) {
+    vars.approval -= 8;
+  }
+  if (vars.foreignDebt > 0 && debtInterest > taxRevenue * 0.5) {
+    tags.add("DEBT_SLAVERY");
+  }
+
+  // Step 2: Cantillon Delay Queue (3-turn lag)
+  const queue = run.cantillonQueue.map((item) => ({ ...item }));
+  if (moneyPrinted > 0) {
+    vars.moneySupply += moneyPrinted;
+    queue.push({ dueTurn: turn + 3, moneyAdded: moneyPrinted });
+    vars.approval += Math.min(12, moneyPrinted / 30);
+    tags.add("CANTILLON_EFFECT");
+  }
+
+  // Step 3: Lagged Inflation Calculation
+  let maturedPrint = 0;
+  const remainingQueue = [];
+  for (const entry of queue) {
+    if (entry.dueTurn === turn) {
+      maturedPrint += entry.moneyAdded;
+    } else {
+      remainingQueue.push(entry);
+    }
+  }
+
+  const backingRatio = vars.moneySupply > 0 ? vars.goldReserves / vars.moneySupply : 1;
+  const rawInflation =
+    (vars.moneySupply > 0 ? (maturedPrint / vars.moneySupply) * 1.8 : 0) +
+    Math.max(0, (1 - backingRatio) * 0.15);
+
+  let visibleInflation: number;
+  if (flags.priceControlsTurnsLeft > 0) {
+    visibleInflation = 0.02;
+    flags.blackMarketSeverity += rawInflation * 100;
+    flags.priceControlsTurnsLeft -= 1;
+    tags.add("PRICE_CONTROLS");
+  } else {
+    visibleInflation = rawInflation + flags.blackMarketSeverity * 0.005;
+    flags.blackMarketSeverity = Math.max(0, flags.blackMarketSeverity - 10);
+  }
+
+  if (maturedPrint > 0 && visibleInflation > 0.08) {
+    tags.add("CANTILLON_EFFECT");
+  }
+
+  // Step 4: Time Preference & Real Capital (Austrian Core)
+  vars.timePreference = clamp(
+    vars.timePreference +
+      visibleInflation * 40 +
+      Math.max(0, (taxRate - 20) * 0.3) -
+      (flags.goldStandardActive ? 1.5 : 0),
+    5,
+    100,
+  );
+
+  const tradePenalty = flags.capitalGrowthPenaltyTurns > 0 ? 1.5 : 0;
+  if (flags.capitalGrowthPenaltyTurns > 0) {
+    flags.capitalGrowthPenaltyTurns -= 1;
+  }
+
+  const capitalGrowth =
+    (35 - vars.timePreference) * 0.15 - flags.blackMarketSeverity * 0.08 - tradePenalty;
+  vars.realCapital = Math.max(0, vars.realCapital + capitalGrowth);
+
+  if (capitalGrowth < 0) {
+    tags.add("TIME_PREFERENCE");
+  }
+
+  // Step 5: Political Approval
+  vars.approval = clamp(
+    vars.approval -
+      visibleInflation * 60 -
+      Math.max(0, (taxRate - 25) * 0.5) -
+      flags.blackMarketSeverity * 0.3 +
+      (capitalGrowth > 0 ? 2 : -3),
+    0,
+    100,
+  );
+
+  // Step 6: Check Lose Conditions
+  let status: GameStatus = "ACTIVE";
+  let endReason: GameStatus | null = null;
+  let finalScore: number | null = null;
+  let finalGrade: SocietyGrade | null = null;
+
+  if (visibleInflation > 0.5) {
+    status = "ECONOMIC_COLLAPSE_INFLATION";
+    endReason = status;
+  } else if (vars.realCapital < 20) {
+    status = "ECONOMIC_COLLAPSE_CAPITAL";
+    endReason = status;
+  } else if (vars.approval < 15) {
+    status = "POLITICAL_COUP";
+    endReason = status;
+  } else if ((turn === 16 || turn === run.maxTurns) && vars.approval < 50) {
+    status = "ELECTION_LOST";
+    endReason = status;
+  } else if (turn >= run.maxTurns) {
+    // Step 7: Win Condition & Grading
+    status = "WON";
+    endReason = "WON";
+    tags.add("SOUND_MONEY");
+  }
+
+  if (status !== "ACTIVE") {
+    tags.add("SOUND_MONEY");
+    finalScore = Math.round(computeFinalScore(vars, flags) * 10) / 10;
+    finalGrade = computeSocietyGrade(finalScore);
+  }
+
+  const entry: TurnHistoryEntry = {
+    turn,
+    decisionTitle: decision.choiceTitle,
+    taxRate,
+    moneyPrinted,
+    loanTaken,
+    taxRevenue,
+    inflationRate: visibleInflation,
+    realCapital: vars.realCapital,
+    moneySupply: vars.moneySupply,
+    approval: vars.approval,
+    treasuryCash: vars.treasuryCash,
+    foreignDebt: vars.foreignDebt,
+    goldStandardActive: flags.goldStandardActive,
+    conceptTags: Array.from(tags),
+  };
+
+  const nextTurn = status === "ACTIVE" ? turn + 1 : turn;
+
+  return {
+    ...run,
+    turn: nextTurn,
+    status,
+    endReason,
+    finalScore,
+    finalGrade,
+    vars,
+    flags,
+    cantillonQueue: remainingQueue,
+    history: [...run.history, entry],
+    updatedAt: now,
+  };
+}
+
+export interface NextEventSelection {
+  kind: EventKind;
+  crisisType?: CrisisType;
+  nextShockTurn: number;
+}
+
+export function determineNextEventKind(
+  run: GameRun,
+  rng: () => number = Math.random,
+): NextEventSelection {
+  const { vars, flags, shocks, turn } = run;
+  const lastTaxRevenue = getLastTaxRevenue(run);
+
+  if (flags.goldStandardActive && vars.goldReserves < vars.moneySupply * 0.4) {
+    return { kind: "crisis", crisisType: "GOLD_RUN", nextShockTurn: shocks.nextShockTurn };
+  }
+
+  if (flags.blackMarketSeverity > 30) {
+    return { kind: "crisis", crisisType: "EMPTY_SHELVES", nextShockTurn: shocks.nextShockTurn };
+  }
+
+  if (vars.foreignDebt > 0 && vars.foreignDebt * DEBT_QUARTERLY_RATE > lastTaxRevenue * 0.5) {
+    return { kind: "crisis", crisisType: "DEBT_SQUEEZE", nextShockTurn: shocks.nextShockTurn };
+  }
+
+  if (turn >= shocks.nextShockTurn) {
+    const interval = 4 + Math.floor(rng() * 3); // 4..6
+    return { kind: "shock", nextShockTurn: turn + interval };
+  }
+
+  return { kind: "routine", nextShockTurn: shocks.nextShockTurn };
+}
+
+export function classifyRegime(run: GameRun): RegimeKey {
+  const { vars, flags, turn } = run;
+  const lastInflation = getLastVisibleInflation(run);
+
+  if (lastInflation > 0.25 || vars.approval < 30 || vars.realCapital < 45) {
+    return "severe_crisis";
+  }
+  if (flags.priceControlsTurnsLeft > 0 || flags.blackMarketSeverity > 15) {
+    return "price_controls";
+  }
+  if ((turn >= 13 && turn <= 16) || turn >= 29) {
+    return "pre_election";
+  }
+  if (lastInflation > 0.08) {
+    return "rising_inflation";
+  }
+  if (!flags.goldStandardActive && vars.moneySupply > 1100) {
+    return "fiat_boom";
+  }
+  if (vars.treasuryCash < 60) {
+    return "tight_budget";
+  }
+  return "gold_calm";
+}
+
+export function formatTurnCalendar(turn: number, maxTurns: number): {
+  year: number;
+  quarter: number;
+  quartersToElection: number;
+  electionNumber: number;
+} {
+  const year = Math.floor((turn - 1) / 4) + 1;
+  const quarter = ((turn - 1) % 4) + 1;
+  const nextElectionTurn = turn <= 16 ? 16 : maxTurns;
+  const electionNumber = turn <= 16 ? 1 : 2;
+  const quartersToElection = Math.max(0, nextElectionTurn - turn);
+  return { year, quarter, quartersToElection, electionNumber };
+}

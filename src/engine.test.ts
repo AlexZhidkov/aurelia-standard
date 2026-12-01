@@ -1,0 +1,217 @@
+import { describe, expect, it } from "vitest";
+import {
+  areEmergencyLeversUnlocked,
+  classifyRegime,
+  computeFinalScore,
+  computeSocietyGrade,
+  createInitialRunState,
+  determineNextEventKind,
+  formatTurnCalendar,
+  getMaxMoneyPrint,
+  resolveTurn,
+} from "./engine.ts";
+import type { TurnDecisionInput } from "./types.ts";
+
+function baseDecision(overrides: Partial<TurnDecisionInput> = {}): TurnDecisionInput {
+  return {
+    choiceId: "c1",
+    choiceTitle: "Maintain Steady Course",
+    choiceDeltas: {},
+    taxRate: 15,
+    moneyPrinted: 0,
+    emergencyActions: {},
+    ...overrides,
+  };
+}
+
+describe("Economic Engine", () => {
+  it("initializes Turn 1 with spec baseline values", () => {
+    const run = createInitialRunState("run-1", () => 0);
+    expect(run.turn).toBe(1);
+    expect(run.maxTurns).toBe(32);
+    expect(run.status).toBe("ACTIVE");
+    expect(run.vars.goldReserves).toBe(1000);
+    expect(run.vars.moneySupply).toBe(1000);
+    expect(run.vars.realCapital).toBe(100);
+    expect(run.vars.timePreference).toBe(20);
+    expect(run.vars.foreignDebt).toBe(0);
+    expect(run.vars.approval).toBe(60);
+    expect(run.vars.treasuryCash).toBe(150);
+    expect(run.flags.goldStandardActive).toBe(true);
+    expect(run.shocks.nextShockTurn).toBe(4);
+  });
+
+  it("blocks money printing while gold standard is active and gold <= moneySupply", () => {
+    const run = createInitialRunState("run-1", () => 0);
+    expect(getMaxMoneyPrint(run.vars, run.flags)).toBe(0);
+
+    run.vars.goldReserves = 1200;
+    expect(getMaxMoneyPrint(run.vars, run.flags)).toBe(200);
+
+    run.flags.goldStandardActive = false;
+    expect(getMaxMoneyPrint(run.vars, run.flags)).toBe(500);
+  });
+
+  it("models the 3-turn Cantillon delay: approval boost now, inflation spike 3 turns later", () => {
+    let run = createInitialRunState("run-1", () => 0);
+    run.flags.goldStandardActive = false;
+    run.vars.treasuryCash = 20; // unlock emergency levers if needed
+
+    // Turn 1: Print 300
+    run = resolveTurn(run, baseDecision({ moneyPrinted: 300 }));
+    expect(run.vars.moneySupply).toBe(1300);
+    expect(run.cantillonQueue).toEqual([{ dueTurn: 4, moneyAdded: 300 }]);
+    // Approval boosted by +10 (min(12, 300/30)), plus +2 capital growth = 72
+    expect(run.vars.approval).toBeGreaterThan(68);
+    expect(run.history[run.history.length - 1].inflationRate).toBeCloseTo(0.0346, 3);
+
+    // Turn 2 & 3: No printing, queue still pending
+    run = resolveTurn(run, baseDecision());
+    expect(run.cantillonQueue.length).toBe(1);
+    run = resolveTurn(run, baseDecision());
+    expect(run.cantillonQueue.length).toBe(1);
+
+    // Turn 4: 300 matures!
+    run = resolveTurn(run, baseDecision());
+    expect(run.cantillonQueue.length).toBe(0);
+    const turn4Entry = run.history[run.history.length - 1];
+    // maturedPrint/moneySupply * 1.8 + backing gap = (300/1300)*1.8 + (300/1300)*0.15 ≈ 0.45
+    expect(turn4Entry.inflationRate).toBeGreaterThan(0.4);
+    expect(turn4Entry.conceptTags).toContain("CANTILLON_EFFECT");
+  });
+
+  it("represses visible inflation during price controls and explodes black market afterward", () => {
+    let run = createInitialRunState("run-1", () => 0);
+    run.flags.goldStandardActive = false;
+    run.vars.moneySupply = 1500; // backingRatio = 1000/1500 = 0.667 -> rawInflation ~ 0.05
+    run.vars.treasuryCash = 20; // unlocks emergency levers
+
+    // Turn 1: Enact price controls (2 turns)
+    run = resolveTurn(
+      run,
+      baseDecision({ emergencyActions: { enactPriceControls: true } }),
+    );
+    expect(run.flags.priceControlsTurnsLeft).toBe(1);
+    expect(run.flags.blackMarketSeverity).toBeGreaterThan(0);
+    expect(run.history[run.history.length - 1].inflationRate).toBe(0.02);
+
+    // Turn 2: Still under price controls
+    run = resolveTurn(run, baseDecision());
+    expect(run.flags.priceControlsTurnsLeft).toBe(0);
+    expect(run.history[run.history.length - 1].inflationRate).toBe(0.02);
+
+    // Turn 3: Controls expire -> repressed inflation explodes
+    run = resolveTurn(run, baseDecision());
+    expect(run.history[run.history.length - 1].inflationRate).toBeGreaterThan(0.08);
+  });
+
+  it("triggers hyperinflation collapse when visibleInflation > 0.50", () => {
+    let run = createInitialRunState("run-1", () => 0);
+    run.flags.goldStandardActive = false;
+    run.vars.moneySupply = 1500;
+    run.cantillonQueue = [{ dueTurn: 1, moneyAdded: 500 }];
+
+    run = resolveTurn(run, baseDecision());
+    expect(run.status).toBe("ECONOMIC_COLLAPSE_INFLATION");
+    expect(run.finalGrade).not.toBeNull();
+  });
+
+  it("triggers capital destruction when realCapital < 20", () => {
+    let run = createInitialRunState("run-1", () => 0);
+    run.vars.realCapital = 15;
+    run = resolveTurn(run, baseDecision());
+    expect(run.status).toBe("ECONOMIC_COLLAPSE_CAPITAL");
+  });
+
+  it("triggers political coup when approval < 15", () => {
+    let run = createInitialRunState("run-1", () => 0);
+    run.vars.approval = 10;
+    run = resolveTurn(run, baseDecision());
+    expect(run.status).toBe("POLITICAL_COUP");
+  });
+
+  it("checks election defeat at Turn 16 and Turn 32 if approval < 50", () => {
+    let run = createInitialRunState("run-1", () => 0);
+    run.turn = 16;
+    run.vars.approval = 40;
+    run = resolveTurn(run, baseDecision());
+    expect(run.status).toBe("ELECTION_LOST");
+
+    let winRun = createInitialRunState("run-2", () => 0);
+    winRun.turn = 32;
+    winRun.vars.approval = 70;
+    winRun = resolveTurn(winRun, baseDecision());
+    expect(winRun.status).toBe("WON");
+    expect(winRun.finalScore).not.toBeNull();
+    expect(winRun.finalGrade).toBe("A");
+  });
+
+  it("grades sound-money high-capital runs as S or A", () => {
+    const score = computeFinalScore(
+      {
+        goldReserves: 1000,
+        moneySupply: 1000,
+        realCapital: 120,
+        timePreference: 15,
+        foreignDebt: 0,
+        approval: 75,
+        treasuryCash: 300,
+      },
+      {
+        goldStandardActive: true,
+        priceControlsTurnsLeft: 0,
+        blackMarketSeverity: 0,
+        capitalGrowthPenaltyTurns: 0,
+      },
+    );
+    expect(score).toBe(112);
+    expect(computeSocietyGrade(score)).toBe("S");
+    expect(computeSocietyGrade(95)).toBe("A");
+    expect(computeSocietyGrade(80)).toBe("B");
+    expect(computeSocietyGrade(65)).toBe("C");
+    expect(computeSocietyGrade(50)).toBe("D");
+    expect(computeSocietyGrade(30)).toBe("F");
+  });
+
+  it("unlocks emergency levers when treasuryCash < 50 or inflation > 0.15", () => {
+    const run = createInitialRunState("run-1", () => 0);
+    expect(areEmergencyLeversUnlocked(run.vars, 0)).toBe(false);
+    expect(areEmergencyLeversUnlocked({ ...run.vars, treasuryCash: 49 }, 0)).toBe(true);
+    expect(areEmergencyLeversUnlocked(run.vars, 0.16)).toBe(true);
+  });
+
+  it("selects state-driven crises before shocks or routine events", () => {
+    const run = createInitialRunState("run-1", () => 0);
+    expect(determineNextEventKind(run, () => 0).kind).toBe("routine");
+
+    run.turn = 4;
+    expect(determineNextEventKind(run, () => 0).kind).toBe("shock");
+
+    run.flags.blackMarketSeverity = 35;
+    expect(determineNextEventKind(run, () => 0)).toMatchObject({
+      kind: "crisis",
+      crisisType: "EMPTY_SHELVES",
+    });
+
+    run.vars.goldReserves = 300;
+    expect(determineNextEventKind(run, () => 0)).toMatchObject({
+      kind: "crisis",
+      crisisType: "GOLD_RUN",
+    });
+  });
+
+  it("classifies regimes and formats turn calendar", () => {
+    const run = createInitialRunState("run-1", () => 0);
+    expect(classifyRegime(run)).toBe("gold_calm");
+
+    run.turn = 14;
+    expect(classifyRegime(run)).toBe("pre_election");
+
+    expect(formatTurnCalendar(7, 32)).toEqual({
+      year: 2,
+      quarter: 3,
+      quartersToElection: 9,
+      electionNumber: 1,
+    });
+  });
+});

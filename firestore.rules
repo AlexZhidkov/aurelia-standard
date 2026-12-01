@@ -1,0 +1,210 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: content_events/{eventId}
+    //   - Pre-generated Shocks, Crises, and Cabinet Policy Cards.
+    //   - Seeded via Admin SDK only; read-only for authenticated clients.
+    //
+    // Collection: content_briefings/{briefingId}
+    //   - Pre-generated Inauguration and Regime-tagged Briefings.
+    //   - Seeded via Admin SDK only; read-only for authenticated clients.
+    //
+    // Collection: content_concepts/{conceptId}
+    //   - Pre-generated Post-Mortem Austrian economics concept explanations.
+    //   - Seeded via Admin SDK only; read-only for authenticated clients.
+    //
+    // Collection: users/{uid}/runs/{runId}
+    //   Document ID: runId (must match data.id)
+    //   Required fields:
+    //     - id: string (1..128 chars, immutable, must equal runId)
+    //     - turn: int (1..33)
+    //     - maxTurns: int (must equal 32)
+    //     - status: string ('ACTIVE' | 'WON' | 'ECONOMIC_COLLAPSE_INFLATION' |
+    //                       'ECONOMIC_COLLAPSE_CAPITAL' | 'POLITICAL_COUP' |
+    //                       'ELECTION_LOST')
+    //     - vars: map (max 50 keys)
+    //     - flags: map (max 50 keys)
+    //     - cantillonQueue: list (max 100 items)
+    //     - shocks: list or map (max 50 items/keys)
+    //     - history: list (max 33 items)
+    //     - usedBriefingIds: list (max 200 items)
+    //     - updatedAt: timestamp | int (>= 0) | ISO date string (max 35 chars)
+    //   Optional fields:
+    //     - endReason: string (max 500 chars) | null
+    //     - finalScore: number | null
+    //     - finalGrade: string (max 20 chars) | null
+    //     - usedRoutineIds: list (max 100 items)
+    //     - currentEvent: map (max 50 keys) | null
+    //     - currentBriefings: map (max 50 keys) | null
+    //     - createdAt: timestamp | int (>= 0)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated (supports Firebase Anonymous Auth)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the path's uid
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Verify the incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate ISO 8601 date string format (with bounded length)
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() <= 35 &&
+             dateStr.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$');
+    }
+
+    // Validate updatedAt supports Firestore Timestamp, epoch ms int, or ISO string
+    function isValidUpdatedAt(value) {
+      return value is timestamp ||
+             (value is int && value >= 0) ||
+             isValidDateString(value);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidRunStatus(status) {
+      return status is string &&
+             status in [
+               'ACTIVE',
+               'WON',
+               'ECONOMIC_COLLAPSE_INFLATION',
+               'ECONOMIC_COLLAPSE_CAPITAL',
+               'POLITICAL_COUP',
+               'ELECTION_LOST'
+             ];
+    }
+
+    function isValidGameRun(data, runId) {
+      let requiredFields = [
+        'id',
+        'turn',
+        'maxTurns',
+        'status',
+        'vars',
+        'flags',
+        'cantillonQueue',
+        'shocks',
+        'history',
+        'usedBriefingIds',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'id',
+        'turn',
+        'maxTurns',
+        'status',
+        'vars',
+        'flags',
+        'cantillonQueue',
+        'shocks',
+        'history',
+        'usedBriefingIds',
+        'updatedAt',
+        'endReason',
+        'finalScore',
+        'finalGrade',
+        'usedRoutineIds',
+        'currentEvent',
+        'currentBriefings',
+        'createdAt'
+      ];
+
+      return hasRequiredFields(requiredFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             data.id is string &&
+             data.id.size() > 0 &&
+             data.id.size() <= 128 &&
+             data.id == runId &&
+             data.turn is int &&
+             data.turn >= 1 &&
+             data.turn <= 33 &&
+             data.maxTurns is int &&
+             data.maxTurns == 32 &&
+             isValidRunStatus(data.status) &&
+             data.vars is map &&
+             data.vars.keys().size() <= 50 &&
+             data.flags is map &&
+             data.flags.keys().size() <= 50 &&
+             data.cantillonQueue is list &&
+             data.cantillonQueue.size() <= 100 &&
+             ((data.shocks is list && data.shocks.size() <= 50) ||
+              (data.shocks is map && data.shocks.keys().size() <= 50)) &&
+             data.history is list &&
+             data.history.size() <= 33 &&
+             data.usedBriefingIds is list &&
+             data.usedBriefingIds.size() <= 200 &&
+             isValidUpdatedAt(data.updatedAt) &&
+             (!('endReason' in data) || data.endReason == null || (data.endReason is string && data.endReason.size() <= 500)) &&
+             (!('finalScore' in data) || data.finalScore == null || data.finalScore is number) &&
+             (!('finalGrade' in data) || data.finalGrade == null || (data.finalGrade is string && data.finalGrade.size() <= 20)) &&
+             (!('usedRoutineIds' in data) || (data.usedRoutineIds is list && data.usedRoutineIds.size() <= 100)) &&
+             (!('currentEvent' in data) || data.currentEvent == null || (data.currentEvent is map && data.currentEvent.keys().size() <= 50)) &&
+             (!('currentBriefings' in data) || data.currentBriefings == null || (data.currentBriefings is map && data.currentBriefings.keys().size() <= 50)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp || (data.createdAt is int && data.createdAt >= 0));
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Shared Read-Only Game Content Collections
+    // ===============================================================
+
+    match /content_events/{eventId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /content_briefings/{briefingId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /content_concepts/{conceptId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // ===============================================================
+    // Per-User Game Runs
+    // ===============================================================
+
+    match /users/{uid}/runs/{runId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidGameRun(request.resource.data, runId);
+      allow update: if isOwner(uid) && isValidGameRun(request.resource.data, runId);
+      allow delete: if isOwner(uid);
+    }
+  }
+}
