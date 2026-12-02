@@ -446,6 +446,8 @@ describe("Economic Engine", () => {
         foreignDebt: 0,
         approval: 75,
         treasuryCash: 300,
+        priceIndex: 1,
+        nominalGdp: 1200,
       },
       {
         goldStandardActive: true,
@@ -717,5 +719,63 @@ describe("projectQuarterlyBudget", () => {
       expect(qeFunded.vars.moneySupply).toBe(1100);
       expect(qeFunded.flags.goldStandardActive).toBe(false);
     }
+  });
+});
+
+describe("Nominal GDP indicator", () => {
+  it("starts at 1000 with priceIndex 1 and records baseline 1000 in Turn 1 history", () => {
+    const run = createInitialRunState("gdp-init", "fiat-trap-4y", () => 0);
+
+    expect(run.vars.priceIndex).toBe(1);
+    expect(run.vars.nominalGdp).toBe(1000);
+    expect(run.history[0].nominalGdp).toBe(1000);
+  });
+
+  it("tracks realCapital * 10 under sound money (0% inflation, 0 printing) without altering real Treasury accounting", () => {
+    const initial = createInitialRunState("gdp-sound", "fiat-trap-4y", () => 0);
+    const next = resolveTurn(initial, baseDecision({ taxRate: 15, moneyPrinted: 0 }));
+
+    expect(next.vars.priceIndex).toBe(1);
+    expect(next.vars.nominalGdp).toBeCloseTo(next.vars.realCapital * 10, 6);
+    expect(next.history[next.history.length - 1].nominalGdp).toBe(next.vars.nominalGdp);
+    // Treasury accounting remains in calibrated real units: 150 + 150 - 120 = 180
+    expect(next.history[next.history.length - 1].taxRevenue).toBe(150);
+    expect(next.vars.treasuryCash).toBe(180);
+  });
+
+  it("booms with stimulus and compounds with visible inflation even as realCapital erodes", () => {
+    let run = createInitialRunState("gdp-boom", "fiat-trap-4y", () => 0);
+
+    // Turn 1: suspend gold and print 250
+    run = resolveTurn(
+      run,
+      baseDecision({
+        taxRate: 15,
+        moneyPrinted: 250,
+        emergencyActions: { suspendGold: true },
+      }),
+    );
+    expect(run.vars.nominalGdp).toBeGreaterThan(1000);
+    expect(run.history[run.history.length - 1].nominalGdp).toBe(run.vars.nominalGdp);
+
+    // Turns 2-4: continue printing 250/turn; Cantillon lag (2 turns) matures and compounds priceIndex
+    for (let i = 0; i < 3; i += 1) {
+      run = resolveTurn(
+        run,
+        baseDecision({
+          taxRate: 15,
+          moneyPrinted: 250,
+        }),
+      );
+    }
+
+    const latest = run.history[run.history.length - 1];
+    expect(latest.inflationRate).toBeGreaterThan(0);
+    expect(run.vars.priceIndex).toBeGreaterThan(1);
+    expect(run.vars.realCapital).toBeLessThan(100);
+    expect(run.vars.nominalGdp).toBeGreaterThan(1200);
+    expect(latest.nominalGdp).toBe(run.vars.nominalGdp);
+    // Tax revenue remains in calibrated real units: (realCapital before turn 4 growth * 15) / 10
+    expect(latest.taxRevenue).toBeCloseTo((run.history[run.history.length - 2].realCapital * 15) / 10, 6);
   });
 });

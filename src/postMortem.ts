@@ -1,4 +1,4 @@
-import { formatTurnCalendar } from "./engine.ts";
+import { formatTurnCalendar, getNominalGdp } from "./engine.ts";
 import type { GamePhase, GameRun, GameStatus } from "./types.ts";
 
 export type PostMortemTone = "honorable" | "collapse" | "victory" | "neutral";
@@ -171,4 +171,19 @@ export function formatElectionCountdown(
   }
   const unit = cal.quartersToElection === 1 ? "Turn" : "Turns";
   return `${cal.quartersToElection} ${unit} to ${label}`;
+}
+
+export function renderPostMortemMetrics(run: GameRun): string {
+  const finalEntry = run.history[run.history.length - 1];
+  const finalNominalGdp = Math.round(getNominalGdp(finalEntry)).toLocaleString("en-US");
+
+  return `
+          <p class="memo-body">
+            Final Nominal GDP: <strong>${finalNominalGdp}</strong> ·
+            Final Real Capital: <strong>${finalEntry.realCapital.toFixed(1)}</strong> ·
+            Money Supply: <strong>${Math.round(finalEntry.moneySupply)}</strong> ·
+            Foreign Debt: <strong>${Math.round(finalEntry.foreignDebt)}</strong> ·
+            Score: <strong>${run.finalScore ?? 0}</strong>
+          </p>
+  `;
 }

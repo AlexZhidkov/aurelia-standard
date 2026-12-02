@@ -15,6 +15,8 @@ describe("renderStatusStrip", () => {
     expect(html).toContain("Above 50% election");
     expect(html).toContain("Money Supply");
     expect(html).toContain("1000");
+    expect(html).toContain("Nominal GDP");
+    expect(html).toContain("1,000");
     expect(html).not.toMatch(/gold|bullion|backing/i);
   });
 
@@ -44,6 +46,12 @@ describe("renderStatusStrip", () => {
     expect(html).toContain("1150");
     expect(html).toContain(`${expectedApproval}%`);
     expect(html).toContain(expectedDeltaText);
+    expect(vm.nominalGdp).toBe(Math.round(next.vars.nominalGdp));
+    expect(vm.nominalGdpDeltaSign).toBe("pos");
+    expect(vm.nominalGdpDeltaText).toMatch(/^\+\d+\.\d%$/);
+    expect(html).toContain('data-metric="nominal-gdp"');
+    expect(html).toContain(vm.nominalGdpDisplay);
+    expect(html).toContain(vm.nominalGdpDeltaText);
   });
 
   it("applies visual cues for 15% coup danger zone and 50% election threshold", () => {
@@ -119,5 +127,37 @@ describe("renderStatusStrip", () => {
     const term1Html = renderStatusStrip(term1Censored);
     expect(term1Html).toContain("17%");
     expect(term1Html).not.toContain("status-tone-propaganda");
+  });
+
+  it("keeps Nominal GDP and its trend uncensored during active Press Censorship", () => {
+    const base = createInitialRunState("test-run", "fiat-trap-4y", () => 0);
+    const censoredOvertime = {
+      ...base,
+      phase: "AUTHORITARIAN_OVERTIME" as const,
+      turn: 18,
+      maxTurns: 32,
+      vars: { ...base.vars, approval: 17, nominalGdp: 1250 },
+      flags: { ...base.flags, pressCensoredTurns: 2 },
+      history: [
+        ...base.history,
+        {
+          ...base.history[0],
+          turn: 17,
+          approval: 17,
+          nominalGdp: 1250,
+        },
+      ],
+    };
+
+    const vm = getStatusStripViewModel(censoredOvertime);
+    expect(vm.approvalCensored).toBe(true);
+    expect(vm.nominalGdp).toBe(1250);
+    expect(vm.nominalGdpDisplay).toBe("1,250");
+    expect(vm.nominalGdpDeltaText).toBe("+25.0%");
+    expect(vm.nominalGdpDeltaSign).toBe("pos");
+
+    const html = renderStatusStrip(censoredOvertime);
+    expect(html).toContain("1,250");
+    expect(html).toContain("+25.0%");
   });
 });

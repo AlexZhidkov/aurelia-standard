@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createInitialRunState } from "./engine.ts";
-import { describePostMortemVerdict, formatElectionCountdown } from "./postMortem.ts";
+import { describePostMortemVerdict, formatElectionCountdown, renderPostMortemMetrics } from "./postMortem.ts";
 import { renderPostMortemChartSvg } from "./postMortemChart.ts";
 import type { GameRun, GameStatus, ScenarioId, TurnHistoryEntry } from "./types.ts";
 
@@ -146,6 +146,7 @@ function makeHistory(turns: number): TurnHistoryEntry[] {
     taxRevenue: 150,
     inflationRate: 0.02 * i,
     realCapital: 100 - i,
+    nominalGdp: 1000 + i * 120,
     moneySupply: 1000 + i * 50,
     approval: 55,
     treasuryCash: 150,
@@ -173,5 +174,53 @@ describe("renderPostMortemChartSvg", () => {
     expect(svg32).toContain("Turn 1");
     expect(svg32).toContain("Turn 32");
     expect(svg32).toContain("T16 · Term 2");
+  });
+
+  it("plots Nominal GDP alongside Real Capital, Money Supply, and Visible Inflation on a shared output baseline", () => {
+    const history = makeHistory(6);
+    const svg = renderPostMortemChartSvg(history);
+
+    expect(svg).toContain('data-series="nominal-gdp"');
+    expect(svg).toContain('data-series="real-capital"');
+    expect(svg).toContain('data-series="money-supply"');
+    expect(svg).toContain('data-series="inflation"');
+
+    const extractPoints = (series: string): Array<[number, number]> => {
+      const match = svg.match(new RegExp(`data-series="${series}"[^>]*points="([^"]+)"`));
+      expect(match).not.toBeNull();
+      return match![1]
+        .trim()
+        .split(/\s+/)
+        .map((pair) => pair.split(",").map(Number) as [number, number]);
+    };
+
+    const gdpPts = extractPoints("nominal-gdp");
+    const capPts = extractPoints("real-capital");
+    // Turn 1: nominalGdp (1000) and realCapital * 10 (100 * 10 = 1000) start at the same Y
+    expect(gdpPts[0][1]).toBeCloseTo(capPts[0][1], 1);
+    // Final turn: Nominal GDP booms (1600) while Real Capital erodes (95), so Nominal GDP Y < Real Capital Y
+    expect(gdpPts[gdpPts.length - 1][1]).toBeLessThan(capPts[capPts.length - 1][1]);
+  });
+});
+
+describe("renderPostMortemMetrics", () => {
+  it("includes Final Nominal GDP alongside Final Real Capital, Money Supply, Foreign Debt, and Score", () => {
+    const history = makeHistory(4);
+    const run = makeRun("fiat-trap-4y", "ELECTION_LOST", {
+      turn: 4,
+      finalScore: 72.5,
+      history,
+    });
+    const html = renderPostMortemMetrics(run);
+
+    expect(html).toContain("Final Nominal GDP:");
+    expect(html).toContain("1,360");
+    expect(html).toContain("Final Real Capital:");
+    expect(html).toContain("97.0");
+    expect(html).toContain("Money Supply:");
+    expect(html).toContain("1150");
+    expect(html).toContain("Foreign Debt:");
+    expect(html).toContain("Score:");
+    expect(html).toContain("72.5");
   });
 });

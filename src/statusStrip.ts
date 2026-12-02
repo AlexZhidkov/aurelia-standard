@@ -1,4 +1,4 @@
-import { clamp } from "./engine.ts";
+import { clamp, getNominalGdp } from "./engine.ts";
 import type { GameRun } from "./types.ts";
 
 export type ApprovalTone = "danger" | "warning" | "caution" | "stable" | "propaganda";
@@ -6,6 +6,10 @@ export type ApprovalTone = "danger" | "warning" | "caution" | "stable" | "propag
 export interface StatusStripSnapshot {
   treasury: number;
   moneySupply: number;
+  nominalGdp: number;
+  nominalGdpDisplay: string;
+  nominalGdpDeltaText: string;
+  nominalGdpDeltaSign: "pos" | "neg" | "neutral";
   approvalCensored: boolean;
   approvalDisplay: string;
   approvalMeterPercent: number;
@@ -46,6 +50,28 @@ export function getStatusStripViewModel(run: GameRun): StatusStripSnapshot {
   const treasury = Math.round(run.vars.treasuryCash);
   const moneySupply = Math.round(run.vars.moneySupply);
 
+  const currentNominalGdp = getNominalGdp(run.vars);
+  const nominalGdp = Math.round(currentNominalGdp);
+  const nominalGdpDisplay = nominalGdp.toLocaleString("en-US");
+  let nominalGdpDeltaText = "—";
+  let nominalGdpDeltaSign: "pos" | "neg" | "neutral" = "neutral";
+
+  if (run.history.length >= 2) {
+    const prevNominalGdp = getNominalGdp(run.history[run.history.length - 2]);
+    if (prevNominalGdp > 0) {
+      const pct = Math.round(((currentNominalGdp - prevNominalGdp) / prevNominalGdp) * 1000) / 10;
+      if (pct > 0) {
+        nominalGdpDeltaText = `+${pct.toFixed(1)}%`;
+        nominalGdpDeltaSign = "pos";
+      } else if (pct < 0) {
+        nominalGdpDeltaText = `${pct.toFixed(1)}%`;
+        nominalGdpDeltaSign = "neg";
+      } else {
+        nominalGdpDeltaText = "0.0%";
+      }
+    }
+  }
+
   const approvalCensored =
     run.phase === "AUTHORITARIAN_OVERTIME" && (run.flags.pressCensoredTurns ?? 0) > 0;
 
@@ -53,6 +79,10 @@ export function getStatusStripViewModel(run: GameRun): StatusStripSnapshot {
     return {
       treasury,
       moneySupply,
+      nominalGdp,
+      nominalGdpDisplay,
+      nominalGdpDeltaText,
+      nominalGdpDeltaSign,
       approvalCensored: true,
       approvalDisplay: "99%",
       approvalMeterPercent: 99,
@@ -86,6 +116,10 @@ export function getStatusStripViewModel(run: GameRun): StatusStripSnapshot {
   return {
     treasury,
     moneySupply,
+    nominalGdp,
+    nominalGdpDisplay,
+    nominalGdpDeltaText,
+    nominalGdpDeltaSign,
     approvalCensored: false,
     approvalDisplay: `${roundedApproval}%`,
     approvalMeterPercent: roundedApproval,
@@ -97,7 +131,7 @@ export function getStatusStripViewModel(run: GameRun): StatusStripSnapshot {
 }
 
 /**
- * Renders the top Status Strip (Treasury, Approval Rating, Money Supply).
+ * Renders the top Status Strip (Treasury, Approval Rating, Money Supply, Nominal GDP).
  * Accepts only resolved GameRun state so pending Decision Desk controls never live-preview.
  */
 export function renderStatusStrip(run: GameRun): string {
@@ -133,6 +167,14 @@ export function renderStatusStrip(run: GameRun): string {
         <span class="status-label">Money Supply</span>
         <div class="status-value-row">
           <span class="status-value">${vm.moneySupply}</span>
+        </div>
+      </div>
+
+      <div class="status-item status-tone-normal" data-metric="nominal-gdp">
+        <span class="status-label">Nominal GDP</span>
+        <div class="status-value-row">
+          <span class="status-value">${escapeHtml(vm.nominalGdpDisplay)}</span>
+          <span class="status-delta delta-${vm.nominalGdpDeltaSign}">${escapeHtml(vm.nominalGdpDeltaText)}</span>
         </div>
       </div>
     </section>

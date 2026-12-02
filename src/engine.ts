@@ -19,6 +19,12 @@ export const MAX_TURNS = 32;
 export const BASE_UPKEEP = 120;
 export const FOREIGN_LOAN_AMOUNT = 300;
 export const DEBT_QUARTERLY_RATE = 0.04;
+export const NOMINAL_GDP_CAPITAL_SCALE = 10;
+export const NOMINAL_GDP_STIMULUS_WEIGHT = 0.5;
+
+export function getNominalGdp(snapshot: { nominalGdp?: number; realCapital: number }): number {
+  return snapshot.nominalGdp ?? snapshot.realCapital * NOMINAL_GDP_CAPITAL_SCALE;
+}
 
 export const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
   "mvp-first-cut-8y": {
@@ -97,6 +103,8 @@ export function createInitialRunState(
       foreignDebt: 0,
       approval: 60,
       treasuryCash: 150,
+      priceIndex: 1,
+      nominalGdp: 1000,
     },
     flags: {
       goldStandardActive: true,
@@ -122,6 +130,7 @@ export function createInitialRunState(
         taxRevenue: 150,
         inflationRate: 0,
         realCapital: 100,
+        nominalGdp: 1000,
         moneySupply: 1000,
         approval: 60,
         treasuryCash: 150,
@@ -426,6 +435,16 @@ export function resolveTurn(
     tags.add("TIME_PREFERENCE");
   }
 
+  // Step 4b: Nominal GDP (headline output in current money terms)
+  const prevPriceIndex = vars.priceIndex ?? 1;
+  vars.priceIndex = prevPriceIndex * (1 + Math.max(0, visibleInflation));
+  const pendingStimulus = remainingQueue.reduce((sum, item) => sum + item.moneyAdded, 0);
+  vars.nominalGdp = Math.max(
+    0,
+    vars.realCapital * NOMINAL_GDP_CAPITAL_SCALE * vars.priceIndex +
+      pendingStimulus * NOMINAL_GDP_STIMULUS_WEIGHT,
+  );
+
   // Step 5: Political Approval
   const pressCensored = (flags.pressCensoredTurns ?? 0) > 0;
   const effectiveBaseDrift = pressCensored
@@ -494,6 +513,7 @@ export function resolveTurn(
     taxRevenue,
     inflationRate: visibleInflation,
     realCapital: vars.realCapital,
+    nominalGdp: vars.nominalGdp,
     moneySupply: vars.moneySupply,
     approval: vars.approval,
     treasuryCash: vars.treasuryCash,

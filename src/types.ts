@@ -63,6 +63,8 @@ export interface EconomicVars {
   foreignDebt: number;
   approval: number;
   treasuryCash: number;
+  priceIndex: number;
+  nominalGdp: number;
 }
 
 export interface GameFlags {
@@ -92,6 +94,7 @@ export interface TurnHistoryEntry {
   taxRevenue: number;
   inflationRate: number;
   realCapital: number;
+  nominalGdp: number;
   moneySupply: number;
   approval: number;
   treasuryCash: number;

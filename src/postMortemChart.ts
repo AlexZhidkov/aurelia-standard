@@ -1,3 +1,4 @@
+import { getNominalGdp, NOMINAL_GDP_CAPITAL_SCALE } from "./engine.ts";
 import type { TurnHistoryEntry } from "./types.ts";
 
 export function renderPostMortemChartSvg(
@@ -18,7 +19,10 @@ export function renderPostMortemChartSvg(
   }
 
   const maxMoney = Math.max(1500, ...history.map((h) => h.moneySupply));
-  const maxCapital = Math.max(140, ...history.map((h) => h.realCapital));
+  const maxNominalOrScaledCapital = Math.max(
+    1500,
+    ...history.map((h) => Math.max(getNominalGdp(h), h.realCapital * NOMINAL_GDP_CAPITAL_SCALE)),
+  );
   const maxInflation = Math.max(0.25, ...history.map((h) => h.inflationRate));
 
   const xFor = (idx: number): number =>
@@ -31,8 +35,18 @@ export function renderPostMortemChartSvg(
     .map((h, i) => `${xFor(i).toFixed(1)},${yForNormalized(h.moneySupply, maxMoney).toFixed(1)}`)
     .join(" ");
 
+  const nominalGdpPoints = history
+    .map(
+      (h, i) =>
+        `${xFor(i).toFixed(1)},${yForNormalized(getNominalGdp(h), maxNominalOrScaledCapital).toFixed(1)}`,
+    )
+    .join(" ");
+
   const capitalPoints = history
-    .map((h, i) => `${xFor(i).toFixed(1)},${yForNormalized(h.realCapital, maxCapital).toFixed(1)}`)
+    .map(
+      (h, i) =>
+        `${xFor(i).toFixed(1)},${yForNormalized(h.realCapital * NOMINAL_GDP_CAPITAL_SCALE, maxNominalOrScaledCapital).toFixed(1)}`,
+    )
     .join(" ");
 
   const inflationPoints = history
@@ -66,13 +80,14 @@ export function renderPostMortemChartSvg(
   }
 
   return `
-    <svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Money Supply, Real Capital, and Inflation Chart">
+    <svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Nominal GDP, Real Capital, Money Supply, and Visible Inflation Chart">
       <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="#2c241c" stroke-width="1.5" />
       <line x1="${padLeft}" y1="${padTop + plotH}" x2="${padLeft + plotW}" y2="${padTop + plotH}" stroke="#2c241c" stroke-width="1.5" />
       <line x1="${padLeft}" y1="${padTop + plotH * 0.5}" x2="${padLeft + plotW}" y2="${padTop + plotH * 0.5}" stroke="#c5b89e" stroke-dasharray="4 4" />${boundaryMarker}
-      <polyline fill="none" stroke="#8a6a24" stroke-width="2.5" points="${moneyPoints}" />
-      <polyline fill="none" stroke="#244a32" stroke-width="2.5" points="${capitalPoints}" />
-      <polyline fill="none" stroke="#7c231c" stroke-width="2.5" points="${inflationPoints}" />
+      <polyline data-series="money-supply" fill="none" stroke="#8a6a24" stroke-width="2.5" points="${moneyPoints}" />
+      <polyline data-series="nominal-gdp" fill="none" stroke="#2b4c7e" stroke-width="2.5" points="${nominalGdpPoints}" />
+      <polyline data-series="real-capital" fill="none" stroke="#244a32" stroke-width="2.5" points="${capitalPoints}" />
+      <polyline data-series="inflation" fill="none" stroke="#7c231c" stroke-width="2.5" points="${inflationPoints}" />
       <text x="${padLeft}" y="${height - 10}" font-family="monospace" font-size="11" fill="#5b5246">Turn ${firstTurn}</text>
       <text x="${padLeft + plotW}" y="${height - 10}" text-anchor="end" font-family="monospace" font-size="11" fill="#5b5246">Turn ${lastTurn}</text>
       <text x="${padLeft - 6}" y="${padTop + 8}" text-anchor="end" font-family="monospace" font-size="10" fill="#5b5246">High</text>

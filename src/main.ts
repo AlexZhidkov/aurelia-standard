@@ -16,7 +16,11 @@ import {
   resolveTurn,
 } from "./engine.ts";
 import { ensureSignedIn, hasFirebaseConfig } from "./firebase.ts";
-import { describePostMortemVerdict, formatElectionCountdown } from "./postMortem.ts";
+import {
+  describePostMortemVerdict,
+  formatElectionCountdown,
+  renderPostMortemMetrics,
+} from "./postMortem.ts";
 import { renderPostMortemChartSvg } from "./postMortemChart.ts";
 import { createNewRun, loadLatestRun, saveRun } from "./runRepository.ts";
 import type {
@@ -266,7 +270,6 @@ async function handleRestart(): Promise<void> {
 
 function renderPostMortem(run: GameRun): string {
   const outcome = describePostMortemVerdict(run);
-  const finalEntry = run.history[run.history.length - 1];
   const chartSvg = renderPostMortemChartSvg(run.history, {
     isOvertime: run.phase === "AUTHORITARIAN_OVERTIME",
   });
@@ -305,12 +308,7 @@ function renderPostMortem(run: GameRun): string {
           <span class="event-badge ${badgeClass}">${escapeHtml(outcome.badge)}</span>
           <h2 class="event-title">${escapeHtml(outcome.title)}</h2>
           <p class="event-desc">${escapeHtml(outcome.detail)}</p>
-          <p class="memo-body">
-            Final Real Capital: <strong>${finalEntry.realCapital.toFixed(1)}</strong> ·
-            Money Supply: <strong>${Math.round(finalEntry.moneySupply)}</strong> ·
-            Foreign Debt: <strong>${Math.round(finalEntry.foreignDebt)}</strong> ·
-            Score: <strong>${run.finalScore ?? 0}</strong>
-          </p>
+          ${renderPostMortemMetrics(run)}
         </div>
         <div class="grade-stamp verdict-${outcome.tone}" aria-label="Society Grade">${escapeHtml(run.finalGrade ?? "F")}</div>
       </div>
@@ -319,8 +317,9 @@ function renderPostMortem(run: GameRun): string {
         <p class="section-label">Economic Trajectory Across ${run.history.length - 1} Played Turns</p>
         ${chartSvg}
         <div class="chart-legend">
-          <span><span class="legend-dot" style="background:#8a6a24"></span>Money Supply</span>
+          <span><span class="legend-dot" style="background:#2b4c7e"></span>Nominal GDP</span>
           <span><span class="legend-dot" style="background:#244a32"></span>Real Capital</span>
+          <span><span class="legend-dot" style="background:#8a6a24"></span>Money Supply</span>
           <span><span class="legend-dot" style="background:#7c231c"></span>Visible Inflation</span>
         </div>
       </div>
