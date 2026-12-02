@@ -163,4 +163,94 @@ describe("renderActiveDesk", () => {
     expect(extractStrip(pendingControlsHtml)).toBe(extractStrip(decisionsHtml));
     expect(extractStrip(pendingControlsHtml)).not.toMatch(/gold|bullion|backing/i);
   });
+
+  it("renders the Live Quarterly Budget Ledger directly above Policy Levers with all 8 breakdown rows and updates live", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+    run.vars.treasuryCash = 150;
+    run.vars.foreignDebt = 250; // 4% = 10 interest
+    run.vars.realCapital = 100;
+
+    // Default choice c-spend (-90), tax 15% (+150), upkeep -120, interest -10 -> 150 + 150 - 120 - 10 - 90 = 80
+    const initialHtml = renderActiveDesk(run, makeControls(run));
+
+    const choicesIdx = initialHtml.indexOf('class="choices-list"');
+    const ledgerIdx = initialHtml.indexOf('id="budget-ledger"');
+    const leversIdx = initialHtml.indexOf('class="levers-section"');
+    expect(choicesIdx).toBeGreaterThan(-1);
+    expect(ledgerIdx).toBeGreaterThan(choicesIdx);
+    expect(leversIdx).toBeGreaterThan(ledgerIdx);
+
+    expect(initialHtml).toContain("Quarterly Budget Ledger");
+    expect(initialHtml).toContain("Current Treasury Cash");
+    expect(initialHtml).toContain("Projected Tax Revenue");
+    expect(initialHtml).toContain("Fixed Upkeep");
+    expect(initialHtml).toContain("Debt Interest");
+    expect(initialHtml).toContain("Selected Policy Cost/Windfall");
+    expect(initialHtml).toContain("Quantitative Easing");
+    expect(initialHtml).toContain("International Bank Loan");
+    expect(initialHtml).toContain("Projected End-of-Turn Balance");
+
+    expect(initialHtml).toContain('data-budget-row="current-treasury"');
+    expect(initialHtml).toContain('data-budget-row="projected-balance"');
+    expect(initialHtml).not.toMatch(/gold standard|gold convertibility|bullion/i);
+
+    // Changing choice, taxRate, QE, and International Bank Loan updates the ledger immediately
+    const updatedHtml = renderActiveDesk(
+      run,
+      makeControls(run, {
+        selectedChoiceId: "c-windfall", // +10
+        taxRate: 25, // +250
+        suspendGold: true,
+        moneyPrinted: 100, // +100
+        takeForeignLoan: true, // +300
+      }),
+    );
+    // 150 + 250 - 120 - 10 + 10 + 100 + 300 = 680
+    expect(updatedHtml).toContain("Projected Tax Revenue (25%)");
+    expect(updatedHtml).toContain("+250");
+    expect(updatedHtml).toContain("+100");
+    expect(updatedHtml).toContain("+300");
+    expect(updatedHtml).toContain("680");
+  });
+
+  it("flags shortfall and disables Enact Policy & Advance Turn when Projected End-of-Turn Treasury < 0, and re-enables when funded", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+    run.vars.treasuryCash = 20;
+    run.vars.realCapital = 100;
+
+    // c-spend (-90), tax 15% (+150), upkeep -120 -> 20 + 150 - 120 - 90 = -40
+    const deficitHtml = renderActiveDesk(run, makeControls(run, { selectedChoiceId: "c-spend" }));
+    expect(deficitHtml).toContain('role="alert"');
+    expect(deficitHtml).toContain("shortfall of 40");
+    expect(deficitHtml).toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
+
+    // 1) Switching to cheaper choice c-windfall (+10) -> 20 + 150 - 120 + 10 = 60
+    const cheaperHtml = renderActiveDesk(run, makeControls(run, { selectedChoiceId: "c-windfall" }));
+    expect(cheaperHtml).not.toContain('role="alert"');
+    expect(cheaperHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
+
+    // 2) Raising taxes to 20% (+200) -> 20 + 200 - 120 - 90 = 10
+    const taxHtml = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-spend", taxRate: 20 }),
+    );
+    expect(taxHtml).not.toContain('role="alert"');
+    expect(taxHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
+
+    // 3) Taking International Bank Loan (+300) -> 260
+    const loanHtml = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-spend", takeForeignLoan: true }),
+    );
+    expect(loanHtml).not.toContain('role="alert"');
+    expect(loanHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
+
+    // 4) Enabling QE + printing 50 -> 10
+    const qeHtml = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-spend", suspendGold: true, moneyPrinted: 50 }),
+    );
+    expect(qeHtml).not.toContain('role="alert"');
+    expect(qeHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
+  });
 });

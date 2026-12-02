@@ -4,13 +4,15 @@ import {
   fetchEventForTurn,
   fetchRegimeBriefing,
 } from "./contentRepository.ts";
-import { escapeHtml, renderActiveDesk } from "./decisionDesk.ts";
+import { escapeHtml, renderActiveDesk, renderBudgetLedger } from "./decisionDesk.ts";
 import {
   classifyRegime,
   determineNextEventKind,
   formatChoiceSummary,
   formatTurnCalendar,
-  getMaxMoneyPrint,
+  InsufficientTreasuryError,
+  projectQuarterlyBudget,
+  type QuarterlyBudgetProjection,
   resolveTurn,
 } from "./engine.ts";
 import { ensureSignedIn, hasFirebaseConfig } from "./firebase.ts";
@@ -83,6 +85,41 @@ async function loadPostMortemConcepts(run: GameRun): Promise<void> {
   state.concepts = await fetchConceptExplanations(Array.from(tags));
 }
 
+function formatShortfallError(shortfall: number): string {
+  return `Treasury shortfall of ${Math.ceil(shortfall)}. Fund the quarter to at least 0 before advancing.`;
+}
+
+function getCurrentBudgetProjection(): QuarterlyBudgetProjection | null {
+  if (!state.run || state.run.status !== "ACTIVE" || !state.run.currentEvent) {
+    return null;
+  }
+  const selectedChoice = state.run.currentEvent.choices.find(
+    (c) => c.id === state.selectedChoiceId,
+  );
+  return projectQuarterlyBudget(state.run, {
+    choiceDeltas: selectedChoice?.deltas,
+    taxRate: state.taxRate,
+    moneyPrinted: state.moneyPrinted,
+    suspendGold: state.suspendGold,
+    takeForeignLoan: state.takeForeignLoan,
+  });
+}
+
+function syncLiveBudgetDom(): void {
+  const budget = getCurrentBudgetProjection();
+  if (!budget) return;
+
+  const slot = document.getElementById("budget-ledger-slot");
+  if (slot) {
+    slot.innerHTML = renderBudgetLedger(budget);
+  }
+
+  const advanceBtn = document.getElementById("advance-turn-btn") as HTMLButtonElement | null;
+  if (advanceBtn) {
+    advanceBtn.disabled = state.submitting || !budget.isFunded;
+  }
+}
+
 async function handleAdvanceTurn(): Promise<void> {
   if (!state.run || !state.uid || state.submitting) return;
   const event = state.run.currentEvent;
@@ -93,6 +130,19 @@ async function handleAdvanceTurn(): Promise<void> {
   );
   if (!chosen) {
     state.error = "Select a policy response before advancing the turn.";
+    render();
+    return;
+  }
+
+  const budget = projectQuarterlyBudget(state.run, {
+    choiceDeltas: chosen.deltas,
+    taxRate: state.taxRate,
+    moneyPrinted: state.moneyPrinted,
+    suspendGold: state.suspendGold,
+    takeForeignLoan: state.takeForeignLoan,
+  });
+  if (!budget.isFunded) {
+    state.error = formatShortfallError(budget.shortfall);
     render();
     return;
   }
@@ -184,7 +234,10 @@ async function handleAdvanceTurn(): Promise<void> {
     resetDecisionControls(nextRun);
   } catch (err) {
     console.error("Failed to advance turn:", err);
-    state.error = "Unable to advance the turn right now. Please try again.";
+    state.error =
+      err instanceof InsufficientTreasuryError
+        ? formatShortfallError(err.shortfall)
+        : "Unable to advance the turn right now. Please try again.";
   } finally {
     state.submitting = false;
     render();
@@ -307,12 +360,9 @@ function render(): void {
   }
 
   if (state.run.status === "ACTIVE") {
-    const maxPrint = getMaxMoneyPrint(state.run.vars, {
-      ...state.run.flags,
-      goldStandardActive: state.run.flags.goldStandardActive && !state.suspendGold,
-    });
-    if (state.moneyPrinted > maxPrint) {
-      state.moneyPrinted = maxPrint;
+    const budget = getCurrentBudgetProjection();
+    if (budget && state.moneyPrinted > budget.maxMoneyPrint) {
+      state.moneyPrinted = budget.maxMoneyPrint;
     }
   }
 
@@ -381,6 +431,7 @@ function bindEvents(): void {
     state.taxRate = Number(taxSlider.value);
     const label = document.getElementById("tax-value");
     if (label) label.textContent = `${state.taxRate}%`;
+    syncLiveBudgetDom();
   });
 
   const printSlider = document.getElementById("print-slider") as HTMLInputElement | null;
@@ -388,6 +439,7 @@ function bindEvents(): void {
     state.moneyPrinted = Number(printSlider.value);
     const label = document.getElementById("print-value");
     if (label) label.textContent = String(state.moneyPrinted);
+    syncLiveBudgetDom();
   });
 
   document.getElementById("enable-qe-btn")?.addEventListener("click", () => {
@@ -397,6 +449,7 @@ function bindEvents(): void {
 
   document.getElementById("lever-foreign-loan")?.addEventListener("change", (e) => {
     state.takeForeignLoan = (e.target as HTMLInputElement).checked;
+    syncLiveBudgetDom();
   });
 
   document.getElementById("lever-price-controls")?.addEventListener("change", (e) => {

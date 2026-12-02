@@ -1,7 +1,8 @@
 import {
   formatChoiceSummary,
   formatChoiceTreasuryDelta,
-  getMaxMoneyPrint,
+  projectQuarterlyBudget,
+  type QuarterlyBudgetProjection,
 } from "./engine.ts";
 import { escapeHtml, renderStatusStrip } from "./statusStrip.ts";
 import type { GameRun } from "./types.ts";
@@ -37,6 +38,74 @@ function getTreasuryClass(treasuryCash: number | undefined): string {
   return "treasury-neutral";
 }
 
+function formatSignedAmount(value: number): { text: string; tone: "pos" | "neg" | "neutral" } {
+  const rounded = Math.round(value);
+  if (rounded > 0) return { text: `+${rounded}`, tone: "pos" };
+  if (rounded < 0) return { text: String(rounded), tone: "neg" };
+  return { text: "0", tone: "neutral" };
+}
+
+function renderBudgetRow(
+  key: string,
+  label: string,
+  valueText: string,
+  tone: "pos" | "neg" | "neutral",
+  isTotal = false,
+): string {
+  return `
+    <div class="budget-row${isTotal ? " budget-row-total" : ""}" data-budget-row="${key}">
+      <dt>${escapeHtml(label)}</dt>
+      <dd class="budget-val ${tone}">${escapeHtml(valueText)}</dd>
+    </div>
+  `;
+}
+
+/**
+ * Renders the Live Quarterly Budget Ledger showing the full Treasury breakdown
+ * and flagging any funding shortfall.
+ */
+export function renderBudgetLedger(budget: QuarterlyBudgetProjection): string {
+  const currentCash = Math.round(budget.currentTreasuryCash);
+  const taxRev = formatSignedAmount(budget.projectedTaxRevenue);
+  const upkeep = formatSignedAmount(-budget.fixedUpkeep);
+  const interest = formatSignedAmount(-budget.debtInterest);
+  const policy = formatSignedAmount(budget.policyDelta);
+  const qe = formatSignedAmount(budget.quantitativeEasing);
+  const loan = formatSignedAmount(budget.internationalBankLoan);
+
+  const projectedRounded = budget.isFunded
+    ? Math.round(budget.projectedEndOfTurnTreasury)
+    : Math.floor(budget.projectedEndOfTurnTreasury);
+  const projectedTone: "pos" | "neg" | "neutral" = !budget.isFunded
+    ? "neg"
+    : projectedRounded > 0
+      ? "pos"
+      : "neutral";
+
+  const shortfallAlert = budget.isFunded
+    ? ""
+    : `<p class="budget-shortfall-alert" role="alert">Treasury shortfall of ${Math.ceil(budget.shortfall)}. Choose a cheaper policy, raise taxes, take an International Bank Loan, or enable Quantitative Easing to reach at least 0.</p>`;
+
+  return `
+    <section class="budget-ledger ${budget.isFunded ? "funded" : "deficit"}" id="budget-ledger" aria-label="Quarterly Budget Ledger">
+      <div class="budget-ledger-header">
+        <span class="section-label">Quarterly Budget Ledger</span>
+      </div>
+      <dl class="budget-rows">
+        ${renderBudgetRow("current-treasury", "Current Treasury Cash", String(currentCash), currentCash < 0 ? "neg" : "neutral")}
+        ${renderBudgetRow("tax-revenue", `Projected Tax Revenue (${budget.clampedTaxRate}%)`, taxRev.text, taxRev.tone)}
+        ${renderBudgetRow("fixed-upkeep", "Fixed Upkeep", upkeep.text, upkeep.tone)}
+        ${renderBudgetRow("debt-interest", "Debt Interest", interest.text, interest.tone)}
+        ${renderBudgetRow("policy-delta", "Selected Policy Cost/Windfall", policy.text, policy.tone)}
+        ${renderBudgetRow("quantitative-easing", "Quantitative Easing", qe.text, qe.tone)}
+        ${renderBudgetRow("international-loan", "International Bank Loan", loan.text, loan.tone)}
+        ${renderBudgetRow("projected-balance", "Projected End-of-Turn Balance", String(projectedRounded), projectedTone, true)}
+      </dl>
+      ${shortfallAlert}
+    </section>
+  `;
+}
+
 export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): string {
   const briefings = run.currentBriefings;
   const event = run.currentEvent;
@@ -44,12 +113,16 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
     return `<div class="status-screen"><p>Unable to load the current dispatch. Click Restart to begin a new term.</p></div>`;
   }
 
-  const previewFlags = {
-    ...run.flags,
-    goldStandardActive: run.flags.goldStandardActive && !controls.suspendGold,
-  };
-  const maxPrint = getMaxMoneyPrint(run.vars, previewFlags);
-  const clampedMoneyPrinted = Math.min(controls.moneyPrinted, maxPrint);
+  const selectedChoice = event.choices.find((c) => c.id === controls.selectedChoiceId);
+  const budget = projectQuarterlyBudget(run, {
+    choiceDeltas: selectedChoice?.deltas,
+    taxRate: controls.taxRate,
+    moneyPrinted: controls.moneyPrinted,
+    suspendGold: controls.suspendGold,
+    takeForeignLoan: controls.takeForeignLoan,
+  });
+  const maxPrint = budget.maxMoneyPrint;
+  const clampedMoneyPrinted = budget.quantitativeEasing;
 
   const badgeClass =
     event.kind === "crisis" ? "crisis" : event.kind === "shock" ? "shock" : "";
@@ -149,6 +222,8 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
 
         <div class="choices-list">${choicesHtml}</div>
 
+        <div id="budget-ledger-slot">${renderBudgetLedger(budget)}</div>
+
         <div class="levers-section">
           <p class="section-label">Policy Levers</p>
           <div class="slider-group">
@@ -196,7 +271,7 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
           </div>
         </div>
 
-        <button class="btn btn-primary" id="advance-turn-btn" ${controls.submitting ? "disabled" : ""}>
+        <button class="btn btn-primary" id="advance-turn-btn" ${controls.submitting || !budget.isFunded ? "disabled" : ""}>
           ${controls.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Advance Turn"}
         </button>
 

@@ -10,7 +10,9 @@ import {
   formatTurnCalendar,
   getMaxMoneyPrint,
   getScenarioConfig,
+  InsufficientTreasuryError,
   MILD_APPROVAL_LOSS_LABELS,
+  projectQuarterlyBudget,
   resolveTurn,
   SCENARIO_CONFIGS,
 } from "./engine.ts";
@@ -572,5 +574,148 @@ describe("formatChoiceSummary", () => {
       "Modernizes monetary policy · Severe output contraction · Major reserve expansion · Sharp spending slowdown · Widespread informal leakage · Prolonged growth drag",
     );
     expect(strong).not.toMatch(/\d/);
+  });
+});
+
+describe("projectQuarterlyBudget", () => {
+  it("computes the full quarterly breakdown including debt interest, choice deltas, QE gating, and loans", () => {
+    const run = createInitialRunState("budget-1", "fiat-trap-4y", () => 0);
+    run.vars.treasuryCash = 50;
+    run.vars.foreignDebt = 300; // 4% = 12 interest
+    run.vars.realCapital = 100;
+
+    // Gold standard active with 0 headroom -> QE clamped to 0 even if moneyPrinted=200
+    // realCapital 100 + choiceDelta 10 = 110; tax 20% -> 220 revenue
+    // 50 + 220 - 120 - 12 - 200 + 0 + 0 = -62
+    const deficit = projectQuarterlyBudget(run, {
+      choiceDeltas: { treasuryCash: -200, realCapital: 10 },
+      taxRate: 20,
+      moneyPrinted: 200,
+      suspendGold: false,
+      takeForeignLoan: false,
+    });
+
+    expect(deficit).toEqual({
+      currentTreasuryCash: 50,
+      projectedTaxRevenue: 220,
+      fixedUpkeep: 120,
+      debtInterest: 12,
+      policyDelta: -200,
+      quantitativeEasing: 0,
+      internationalBankLoan: 0,
+      projectedEndOfTurnTreasury: -62,
+      shortfall: 62,
+      isFunded: false,
+      clampedTaxRate: 20,
+      maxMoneyPrint: 0,
+    });
+
+    // Unlocking QE (suspendGold: true) + International Bank Loan (+300) funds the deficit
+    const funded = projectQuarterlyBudget(run, {
+      choiceDeltas: { treasuryCash: -200, realCapital: 10 },
+      taxRate: 20,
+      moneyPrinted: 200,
+      suspendGold: true,
+      takeForeignLoan: true,
+    });
+
+    expect(funded).toEqual({
+      currentTreasuryCash: 50,
+      projectedTaxRevenue: 220,
+      fixedUpkeep: 120,
+      debtInterest: 12,
+      policyDelta: -200,
+      quantitativeEasing: 200,
+      internationalBankLoan: 300,
+      projectedEndOfTurnTreasury: 438,
+      shortfall: 0,
+      isFunded: true,
+      clampedTaxRate: 20,
+      maxMoneyPrint: 500,
+    });
+  });
+
+  it("normalizes near-zero floating-point projected balances to exact 0", () => {
+    const run = createInitialRunState("budget-fp", "mvp-first-cut-8y", () => 0);
+    run.vars.treasuryCash = 0;
+    run.vars.realCapital = 100.1;
+    // 100.1 * 12 / 10 = 120.12 -> 120.12 - 120 - 0.12 = 0 (without /10 normalization, *0.12*10 can produce -1.42e-14)
+    const exactZero = projectQuarterlyBudget(run, {
+      choiceDeltas: { treasuryCash: -0.12 },
+      taxRate: 12,
+      moneyPrinted: 0,
+      suspendGold: false,
+      takeForeignLoan: false,
+    });
+
+    expect(exactZero.projectedEndOfTurnTreasury).toBe(0);
+    expect(Object.is(exactZero.projectedEndOfTurnTreasury, -0)).toBe(false);
+    expect(exactZero.shortfall).toBe(0);
+    expect(exactZero.isFunded).toBe(true);
+  });
+
+  it("enforces hard funding gate in resolveTurn across both Scenarios and allows funding via taxes, loans, or QE", () => {
+    for (const scenarioId of ["fiat-trap-4y", "mvp-first-cut-8y"] as const) {
+      const run = createInitialRunState(`gate-${scenarioId}`, scenarioId, () => 0);
+      run.vars.treasuryCash = 50;
+      run.vars.realCapital = 100;
+
+      // 50 + 100 (10% tax) - 120 upkeep - 100 policy = -70 -> throws InsufficientTreasuryError
+      const deficitDecision = baseDecision({
+        taxRate: 10,
+        choiceDeltas: { treasuryCash: -100 },
+      });
+
+      let caught: unknown;
+      try {
+        resolveTurn(run, deficitDecision);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(InsufficientTreasuryError);
+      expect((caught as InsufficientTreasuryError).projectedTreasury).toBe(-70);
+      expect((caught as InsufficientTreasuryError).shortfall).toBe(70);
+
+      // Exact zero (taxRate 17% -> +170 revenue -> 50 + 170 - 120 - 100 = 0) is allowed
+      const exactZeroRun = resolveTurn(
+        run,
+        baseDecision({ taxRate: 17, choiceDeltas: { treasuryCash: -100 } }),
+      );
+      expect(exactZeroRun.vars.treasuryCash).toBe(0);
+      expect(exactZeroRun.turn).toBe(2);
+
+      // Funded via raising taxes (taxRate 20% -> +200 -> +30 balance)
+      const taxFunded = resolveTurn(
+        run,
+        baseDecision({ taxRate: 20, choiceDeltas: { treasuryCash: -100 } }),
+      );
+      expect(taxFunded.vars.treasuryCash).toBe(30);
+
+      // Funded via International Bank Loan (+300 -> +230 balance)
+      const loanFunded = resolveTurn(
+        run,
+        baseDecision({
+          taxRate: 10,
+          choiceDeltas: { treasuryCash: -100 },
+          emergencyActions: { takeForeignLoan: true },
+        }),
+      );
+      expect(loanFunded.vars.treasuryCash).toBe(230);
+      expect(loanFunded.vars.foreignDebt).toBe(300);
+
+      // Funded via Quantitative Easing (suspendGold + moneyPrinted 100 -> +30 balance)
+      const qeFunded = resolveTurn(
+        run,
+        baseDecision({
+          taxRate: 10,
+          moneyPrinted: 100,
+          choiceDeltas: { treasuryCash: -100 },
+          emergencyActions: { suspendGold: true },
+        }),
+      );
+      expect(qeFunded.vars.treasuryCash).toBe(30);
+      expect(qeFunded.vars.moneySupply).toBe(1100);
+      expect(qeFunded.flags.goldStandardActive).toBe(false);
+    }
   });
 });

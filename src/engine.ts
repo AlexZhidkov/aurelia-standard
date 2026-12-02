@@ -155,6 +155,99 @@ export function getMaxMoneyPrint(vars: EconomicVars, flags: GameFlags): number {
   return clamp(headroom, 0, 500);
 }
 
+export interface QuarterlyBudgetInput {
+  choiceDeltas?: PolicyDeltas;
+  taxRate: number;
+  moneyPrinted: number;
+  suspendGold?: boolean;
+  takeForeignLoan?: boolean;
+}
+
+export interface QuarterlyBudgetProjection {
+  currentTreasuryCash: number;
+  projectedTaxRevenue: number;
+  fixedUpkeep: number;
+  debtInterest: number;
+  policyDelta: number;
+  quantitativeEasing: number;
+  internationalBankLoan: number;
+  projectedEndOfTurnTreasury: number;
+  shortfall: number;
+  isFunded: boolean;
+  clampedTaxRate: number;
+  maxMoneyPrint: number;
+}
+
+export class InsufficientTreasuryError extends Error {
+  readonly projectedTreasury: number;
+  readonly shortfall: number;
+
+  constructor(projectedTreasury: number, shortfall: number) {
+    super(
+      `Projected end-of-turn Treasury (${projectedTreasury.toFixed(1)}) is below 0; shortfall is ${shortfall.toFixed(1)}.`,
+    );
+    this.name = "InsufficientTreasuryError";
+    this.projectedTreasury = projectedTreasury;
+    this.shortfall = shortfall;
+  }
+}
+
+/**
+ * Projects the Republic's quarterly Treasury balance and funding gate status
+ * for a candidate policy choice and Policy Lever configuration.
+ */
+export function projectQuarterlyBudget(
+  run: GameRun,
+  input: QuarterlyBudgetInput,
+): QuarterlyBudgetProjection {
+  const deltas = input.choiceDeltas ?? {};
+  const effectiveRealCapital = Math.max(0, run.vars.realCapital + (deltas.realCapital ?? 0));
+  const effectiveGoldReserves = Math.max(0, run.vars.goldReserves + (deltas.goldReserves ?? 0));
+  const effectiveGoldStandardActive =
+    run.flags.goldStandardActive && !deltas.suspendGold && !input.suspendGold;
+
+  const clampedTaxRate = clamp(Math.round(input.taxRate), 5, 60);
+  const maxMoneyPrint = getMaxMoneyPrint(
+    { ...run.vars, goldReserves: effectiveGoldReserves },
+    { ...run.flags, goldStandardActive: effectiveGoldStandardActive },
+  );
+  const quantitativeEasing = clamp(Math.round(input.moneyPrinted), 0, maxMoneyPrint);
+  const internationalBankLoan = input.takeForeignLoan ? FOREIGN_LOAN_AMOUNT : 0;
+
+  const currentTreasuryCash = run.vars.treasuryCash;
+  const projectedTaxRevenue = (effectiveRealCapital * clampedTaxRate) / 10;
+  const fixedUpkeep = BASE_UPKEEP;
+  const debtInterest = run.vars.foreignDebt * DEBT_QUARTERLY_RATE;
+  const policyDelta = deltas.treasuryCash ?? 0;
+
+  const rawProjected =
+    currentTreasuryCash +
+    projectedTaxRevenue +
+    policyDelta +
+    quantitativeEasing +
+    internationalBankLoan -
+    fixedUpkeep -
+    debtInterest;
+  const projectedEndOfTurnTreasury = Math.abs(rawProjected) < 1e-9 ? 0 : rawProjected;
+  const isFunded = projectedEndOfTurnTreasury >= 0;
+  const shortfall = isFunded ? 0 : -projectedEndOfTurnTreasury;
+
+  return {
+    currentTreasuryCash,
+    projectedTaxRevenue,
+    fixedUpkeep,
+    debtInterest,
+    policyDelta,
+    quantitativeEasing,
+    internationalBankLoan,
+    projectedEndOfTurnTreasury,
+    shortfall,
+    isFunded,
+    clampedTaxRate,
+    maxMoneyPrint,
+  };
+}
+
 export function computeSocietyGrade(score: number): SocietyGrade {
   if (score >= 110) return "S";
   if (score >= 90) return "A";
@@ -181,6 +274,17 @@ export function resolveTurn(
     return run;
   }
 
+  const budget = projectQuarterlyBudget(run, {
+    choiceDeltas: decision.choiceDeltas,
+    taxRate: decision.taxRate,
+    moneyPrinted: decision.moneyPrinted,
+    suspendGold: decision.emergencyActions.suspendGold,
+    takeForeignLoan: decision.emergencyActions.takeForeignLoan,
+  });
+  if (!budget.isFunded) {
+    throw new InsufficientTreasuryError(budget.projectedEndOfTurnTreasury, budget.shortfall);
+  }
+
   const config = getScenarioConfig(run.scenarioId);
   const turn = run.turn;
   let phase = run.phase;
@@ -189,9 +293,8 @@ export function resolveTurn(
   const flags: GameFlags = { ...run.flags };
   const tags = new Set<ConceptTag>();
 
-  // Apply Policy Card choice deltas
+  // Apply Policy Card choice deltas (treasuryCash is applied via budget.projectedEndOfTurnTreasury)
   const deltas = decision.choiceDeltas;
-  if (deltas.treasuryCash) vars.treasuryCash += deltas.treasuryCash;
   if (deltas.approval) vars.approval += deltas.approval;
   if (deltas.realCapital) vars.realCapital = Math.max(0, vars.realCapital + deltas.realCapital);
   if (deltas.goldReserves) vars.goldReserves = Math.max(0, vars.goldReserves + deltas.goldReserves);
@@ -225,9 +328,8 @@ export function resolveTurn(
   }
 
   // Apply standing Policy Levers
-  let loanTaken = 0;
-  if (decision.emergencyActions.takeForeignLoan) {
-    loanTaken = FOREIGN_LOAN_AMOUNT;
+  const loanTaken = budget.internationalBankLoan;
+  if (loanTaken > 0) {
     tags.add("DEBT_SLAVERY");
   }
   if (decision.emergencyActions.enactPriceControls && flags.priceControlsTurnsLeft === 0) {
@@ -235,19 +337,15 @@ export function resolveTurn(
     tags.add("PRICE_CONTROLS");
   }
 
-  const taxRate = clamp(Math.round(decision.taxRate), 5, 60);
-  const maxPrint = getMaxMoneyPrint(vars, flags);
-  const moneyPrinted = clamp(Math.round(decision.moneyPrinted), 0, maxPrint);
+  const taxRate = budget.clampedTaxRate;
+  const moneyPrinted = budget.quantitativeEasing;
 
   // Step 1: Fiscal Collection & Debt Service
-  const taxRevenue = vars.realCapital * (taxRate / 100) * 10;
-  const debtInterest = vars.foreignDebt * DEBT_QUARTERLY_RATE;
-  vars.treasuryCash += taxRevenue + moneyPrinted + loanTaken - debtInterest - BASE_UPKEEP;
+  const taxRevenue = budget.projectedTaxRevenue;
+  const debtInterest = budget.debtInterest;
+  vars.treasuryCash = budget.projectedEndOfTurnTreasury;
   vars.foreignDebt += loanTaken;
 
-  if (vars.treasuryCash < 0) {
-    vars.approval -= 8;
-  }
   if (vars.foreignDebt > 0 && debtInterest > taxRevenue * 0.5) {
     tags.add("DEBT_SLAVERY");
   }
