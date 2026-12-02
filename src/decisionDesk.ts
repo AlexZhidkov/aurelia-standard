@@ -263,7 +263,22 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
               <label for="tax-slider">Tax Rate</label>
               <span id="tax-value">${controls.taxRate}%</span>
             </div>
-            <input id="tax-slider" type="range" min="5" max="60" value="${controls.taxRate}" />
+            <div
+              class="slide-only-control"
+              data-slide-only="tax-slider"
+              style="--slider-pct: ${Math.max(0, Math.min(100, ((controls.taxRate - 5) / (60 - 5)) * 100))}%"
+            >
+              <input
+                id="tax-slider"
+                class="slide-only-input"
+                type="range"
+                min="5"
+                max="60"
+                value="${controls.taxRate}"
+                aria-describedby="tax-slider-hint"
+              />
+            </div>
+            <div class="slider-hint" id="tax-slider-hint">Drag handle to adjust</div>
           </div>
 
           <div class="slider-group">

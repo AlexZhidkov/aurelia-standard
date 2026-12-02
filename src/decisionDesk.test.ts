@@ -77,6 +77,8 @@ describe("renderActiveDesk", () => {
 
       expect(html).toContain("Policy Levers");
       expect(html).toContain('id="tax-slider"');
+      expect(html).toContain('data-slide-only="tax-slider"');
+      expect(html).toContain("Drag handle to adjust");
       expect(html).toContain('id="enable-qe-btn"');
       expect(html).toContain('id="lever-foreign-loan"');
       expect(html).toContain('id="lever-price-controls"');

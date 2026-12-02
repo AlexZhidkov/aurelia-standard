@@ -24,6 +24,7 @@ import {
   resolveTurn,
 } from "./engine.ts";
 import { ensureSignedIn, hasFirebaseConfig } from "./firebase.ts";
+import { bindSlideOnlySlider } from "./slideOnlySlider.ts";
 import {
   describePostMortemVerdict,
   formatElectionCountdown,
@@ -490,6 +491,10 @@ function bindEvents(): void {
   });
 
   const taxSlider = document.getElementById("tax-slider") as HTMLInputElement | null;
+  const taxWrapper = document.querySelector<HTMLElement>('[data-slide-only="tax-slider"]');
+  if (taxWrapper && taxSlider) {
+    bindSlideOnlySlider(taxWrapper, taxSlider);
+  }
   taxSlider?.addEventListener("input", () => {
     state.taxRate = Number(taxSlider.value);
     const label = document.getElementById("tax-value");
