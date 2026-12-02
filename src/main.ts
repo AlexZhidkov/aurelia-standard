@@ -8,6 +8,7 @@ import {
   areEmergencyLeversUnlocked,
   classifyRegime,
   determineNextEventKind,
+  formatChoiceSummary,
   formatTurnCalendar,
   getLastVisibleInflation,
   getMaxMoneyPrint,
@@ -33,6 +34,7 @@ interface AppState {
   error: string | null;
   mobileTab: "briefings" | "decisions";
   selectedChoiceId: string | null;
+  choiceSummaries: Record<string, string>;
   taxRate: number;
   moneyPrinted: number;
   suspendGold: boolean;
@@ -49,6 +51,7 @@ const state: AppState = {
   error: null,
   mobileTab: "briefings",
   selectedChoiceId: null,
+  choiceSummaries: {},
   taxRate: 15,
   moneyPrinted: 0,
   suspendGold: false,
@@ -102,13 +105,16 @@ function describeEndReason(status: GameStatus): { title: string; detail: string 
         detail: "Voters rejected your administration at the ballot box with approval below 50%.",
       };
     default:
-      return { title: "Session Ended", detail: "" };
+      return { title: "Term Ended", detail: "" };
   }
 }
 
 function resetDecisionControls(run: GameRun): void {
   const choices = run.currentEvent?.choices ?? [];
   state.selectedChoiceId = choices[0]?.id ?? null;
+  state.choiceSummaries = Object.fromEntries(
+    choices.map((choice) => [choice.id, formatChoiceSummary(choice.deltas)]),
+  );
   const lastHistory = run.history[run.history.length - 1];
   state.taxRate = lastHistory ? lastHistory.taxRate : 15;
   state.moneyPrinted = 0;
@@ -222,8 +228,8 @@ async function handleAdvanceTurn(): Promise<void> {
     state.run = nextRun;
     resetDecisionControls(nextRun);
   } catch (err) {
-    state.error =
-      err instanceof Error ? err.message : "Failed to advance turn. Please try again.";
+    console.error("Failed to advance turn:", err);
+    state.error = "Unable to advance the turn right now. Please try again.";
   } finally {
     state.submitting = false;
     render();
@@ -242,8 +248,8 @@ async function handleRestart(): Promise<void> {
     state.run = fresh;
     resetDecisionControls(fresh);
   } catch (err) {
-    state.error =
-      err instanceof Error ? err.message : "Failed to start a new game run.";
+    console.error("Failed to start a new term:", err);
+    state.error = "Unable to start a new term right now. Please try again.";
   } finally {
     state.loading = false;
     render();
@@ -319,7 +325,7 @@ function renderActiveDesk(run: GameRun): string {
   const briefings = run.currentBriefings;
   const event = run.currentEvent;
   if (!briefings || !event) {
-    return `<div class="status-screen"><p>Missing turn data. Click Restart to begin a new run.</p></div>`;
+    return `<div class="status-screen"><p>Unable to load the current dispatch. Click Restart to begin a new term.</p></div>`;
   }
 
   const lastInflation = getLastVisibleInflation(run);
@@ -339,7 +345,7 @@ function renderActiveDesk(run: GameRun): string {
     event.kind === "crisis"
       ? `Crisis: ${(event.crisisType ?? "").replaceAll("_", " ")}`
       : event.kind === "shock"
-        ? "External Shock"
+        ? "World Event"
         : "Cabinet Policy Card";
 
   const choicesHtml = event.choices
@@ -355,7 +361,7 @@ function renderActiveDesk(run: GameRun): string {
           />
           <div>
             <span class="choice-label">${escapeHtml(choice.label)}</span>
-            <span class="choice-summary">${escapeHtml(choice.summary)}</span>
+            <span class="choice-summary">${escapeHtml(state.choiceSummaries[choice.id] ?? formatChoiceSummary(choice.deltas))}</span>
           </div>
         </label>
       `;
@@ -365,12 +371,12 @@ function renderActiveDesk(run: GameRun): string {
   const emergencyHtml = emergencyUnlocked
     ? `
       <div class="emergency-box">
-        <p class="emergency-title">Emergency "Kick the Can" Levers Unlocked</p>
+        <p class="emergency-title">Emergency Stabilization Measures</p>
         ${
           run.flags.goldStandardActive
             ? `<label class="emergency-toggle">
                 <input type="checkbox" id="lever-suspend-gold" ${state.suspendGold ? "checked" : ""} />
-                <span><strong>Suspend Gold Convertibility</strong> — Permanently abandon the gold peg and unlock unlimited money printing.</span>
+                <span><strong>Suspend Gold Convertibility</strong> — Decouple the currency from bullion reserves to remove the ceiling on Quantitative Easing.</span>
               </label>`
             : ""
         }
@@ -382,9 +388,9 @@ function renderActiveDesk(run: GameRun): string {
           run.flags.priceControlsTurnsLeft === 0
             ? `<label class="emergency-toggle">
                 <input type="checkbox" id="lever-price-controls" ${state.enactPriceControls ? "checked" : ""} />
-                <span><strong>Enact Price Controls (2 Turns)</strong> — Freeze reported inflation at 2% while shortages build underground.</span>
+                <span><strong>Enact Anti-Price-Gouging Act (2 Turns)</strong> — Cap official consumer price growth at 2% to stabilize living costs.</span>
               </label>`
-            : `<p class="slider-hint">Price Controls active for ${run.flags.priceControlsTurnsLeft} more turn(s).</p>`
+            : `<p class="slider-hint">Anti-Price-Gouging Act active for ${run.flags.priceControlsTurnsLeft} more turn(s).</p>`
         }
       </div>
     `
@@ -447,25 +453,30 @@ function renderActiveDesk(run: GameRun): string {
 
           <div class="slider-group">
             <div class="slider-header">
-              <label for="print-slider">Money Printing</label>
+              <label for="print-slider">Quantitative Easing</label>
               <span id="print-value">${state.moneyPrinted}</span>
             </div>
-            <input
-              id="print-slider"
-              type="range"
-              min="0"
-              max="${maxPrint}"
-              step="10"
-              value="${state.moneyPrinted}"
-              ${maxPrint === 0 ? "disabled" : ""}
-            />
-            <div class="slider-hint">
-              ${
-                maxPrint === 0
-                  ? "Locked by Gold Standard (1:1 gold backing ceiling reached)."
-                  : `Available minting headroom: ${maxPrint} notes.`
-              }
-            </div>
+            ${
+              maxPrint === 0
+                ? `<button type="button" class="btn btn-qe-enable" id="enable-qe-btn" ${state.submitting ? "disabled" : ""}>
+                    Enable Quantitative Easing
+                  </button>`
+                : `<input
+                    id="print-slider"
+                    type="range"
+                    min="0"
+                    max="${maxPrint}"
+                    step="10"
+                    value="${state.moneyPrinted}"
+                  />
+                  <div class="slider-hint">
+                    ${
+                      state.suspendGold && run.flags.goldStandardActive
+                        ? `Gold Convertibility suspended for this turn. Available liquidity injection: ${maxPrint}.`
+                        : `Available liquidity injection: ${maxPrint}.`
+                    }
+                  </div>`
+            }
           </div>
         </div>
 
@@ -489,7 +500,7 @@ function render(): void {
     root.innerHTML = `
       <div class="status-screen">
         <h1 class="masthead-title">The Aurelia Standard</h1>
-        <p>Opening the Cabinet dispatch from Firestore...</p>
+        <p>Opening the Cabinet dispatch...</p>
       </div>
     `;
     return;
@@ -499,7 +510,7 @@ function render(): void {
     root.innerHTML = `
       <div class="status-screen">
         <h1 class="masthead-title">The Aurelia Standard</h1>
-        <p class="error-text">${escapeHtml(state.error ?? "Unable to initialize game session.")}</p>
+        <p class="error-text">${escapeHtml(state.error ?? "Unable to open the Cabinet desk. Please try again.")}</p>
         <button class="btn" id="retry-init-btn">Retry</button>
       </div>
     `;
@@ -578,6 +589,11 @@ function bindEvents(): void {
     if (label) label.textContent = String(state.moneyPrinted);
   });
 
+  document.getElementById("enable-qe-btn")?.addEventListener("click", () => {
+    state.suspendGold = true;
+    render();
+  });
+
   document.getElementById("lever-suspend-gold")?.addEventListener("change", (e) => {
     state.suspendGold = (e.target as HTMLInputElement).checked;
     render();
@@ -603,9 +619,11 @@ async function init(): Promise<void> {
 
   try {
     if (!hasFirebaseConfig()) {
-      throw new Error(
+      console.error(
         "Missing Firebase config. Copy .env.example to .env.local and fill in your Firebase Web App credentials.",
       );
+      state.error = "The Cabinet desk is currently unavailable. Please try again later.";
+      return;
     }
 
     const user = await ensureSignedIn();
@@ -623,8 +641,8 @@ async function init(): Promise<void> {
       resetDecisionControls(run);
     }
   } catch (err) {
-    state.error =
-      err instanceof Error ? err.message : "Failed to connect to Firebase.";
+    console.error("Failed to load the Cabinet desk:", err);
+    state.error = "Unable to open the Cabinet desk right now. Please try again.";
   } finally {
     state.loading = false;
     render();

@@ -6,8 +6,10 @@ import {
   computeSocietyGrade,
   createInitialRunState,
   determineNextEventKind,
+  formatChoiceSummary,
   formatTurnCalendar,
   getMaxMoneyPrint,
+  MILD_APPROVAL_LOSS_LABELS,
   resolveTurn,
 } from "./engine.ts";
 import type { TurnDecisionInput } from "./types.ts";
@@ -50,6 +52,24 @@ describe("Economic Engine", () => {
 
     run.flags.goldStandardActive = false;
     expect(getMaxMoneyPrint(run.vars, run.flags)).toBe(500);
+  });
+
+  it("allows suspending the gold standard even when emergency levers are locked", () => {
+    let run = createInitialRunState("run-1", () => 0);
+    expect(areEmergencyLeversUnlocked(run.vars, 0)).toBe(false);
+    expect(run.flags.goldStandardActive).toBe(true);
+
+    run = resolveTurn(
+      run,
+      baseDecision({
+        moneyPrinted: 200,
+        emergencyActions: { suspendGold: true },
+      }),
+    );
+
+    expect(run.flags.goldStandardActive).toBe(false);
+    expect(run.vars.moneySupply).toBe(1200);
+    expect(run.history[run.history.length - 1].conceptTags).toContain("FIAT_TRANSITION");
   });
 
   it("models the 3-turn Cantillon delay: approval boost now, inflation spike 3 turns later", () => {
@@ -213,5 +233,75 @@ describe("Economic Engine", () => {
       quartersToElection: 9,
       electionNumber: 1,
     });
+  });
+});
+
+describe("formatChoiceSummary", () => {
+  it("returns neutral consensus message when deltas are empty or zero", () => {
+    expect(formatChoiceSummary({})).toBe("Maintains policy consensus");
+    expect(
+      formatChoiceSummary({
+        treasuryCash: 0,
+        approval: 0,
+        realCapital: 0,
+        goldReserves: 0,
+        timePreference: 0,
+        blackMarketSeverity: 0,
+        capitalGrowthPenaltyTurns: 0,
+        suspendGold: false,
+      }),
+    ).toBe("Maintains policy consensus");
+  });
+
+  it("distinguishes mild and strong tiers for approval and treasuryCash", () => {
+    expect(formatChoiceSummary({ approval: 4, treasuryCash: -50 })).toBe(
+      "Fiscal stimulus spend · Builds popular mandate",
+    );
+    expect(formatChoiceSummary({ approval: 8, treasuryCash: -100 })).toBe(
+      "Major public outlay · Surging popular mandate",
+    );
+    MILD_APPROVAL_LOSS_LABELS.forEach((label, idx) => {
+      expect(
+        formatChoiceSummary(
+          { approval: -3, treasuryCash: 40 },
+          () => idx / MILD_APPROVAL_LOSS_LABELS.length,
+        ),
+      ).toBe(`Strengthens treasury balance · ${label}`);
+    });
+    const defaultMildNeg = formatChoiceSummary({ approval: -3, treasuryCash: 40 });
+    expect(MILD_APPROVAL_LOSS_LABELS.map((l) => `Strengthens treasury balance · ${l}`)).toContain(
+      defaultMildNeg,
+    );
+    expect(defaultMildNeg).not.toMatch(/\d/);
+    expect(formatChoiceSummary({ approval: -8, treasuryCash: 100 })).toBe(
+      "Major treasury windfall · Severe working-class backlash",
+    );
+  });
+
+  it("formats remaining deltas with mild and strong tiers and contains no digits", () => {
+    const mild = formatChoiceSummary({
+      realCapital: 3,
+      goldReserves: -50,
+      timePreference: 3,
+      blackMarketSeverity: -3,
+      capitalGrowthPenaltyTurns: 2,
+    });
+    expect(mild).toBe(
+      "Boosts economic capacity · Draws down idle reserves · Lifts consumer demand · Curbs informal markets · Temporary growth drag",
+    );
+    expect(mild).not.toMatch(/\d/);
+
+    const strong = formatChoiceSummary({
+      suspendGold: true,
+      realCapital: -6,
+      goldReserves: 150,
+      timePreference: -6,
+      blackMarketSeverity: 6,
+      capitalGrowthPenaltyTurns: 3,
+    });
+    expect(strong).toBe(
+      "Modernizes monetary policy · Severe output contraction · Major reserve expansion · Sharp spending slowdown · Widespread informal leakage · Prolonged growth drag",
+    );
+    expect(strong).not.toMatch(/\d/);
   });
 });

@@ -1,19 +1,27 @@
 # The Aurelia Standard
 
-A 1930s political-economic strategy game where players govern the Republic of Aurelia across two four-year election cycles, balancing political survival against sound money and capital preservation.
+A 1930s political-economic strategy game where players govern the Republic of Aurelia under a chosen Scenario, balancing political survival against sound money and capital preservation.
 
 ## Language
 
+**Scenario**:
+A self-contained playable configuration of the Republic of Aurelia defining term length, economic dynamics, victory/collapse rules, and its own Briefings and decision events.
+_Avoid_: mode, level, campaign
+
 **Turn**:
-One decision cycle in the Republic of Aurelia; currently mapped to one quarter (3 months), with a full term spanning 32 Turns (8 years).
+One decision cycle in the Republic of Aurelia, currently mapped to one quarter (3 months), with term length defined by the active Scenario.
 _Avoid_: round, step
+
+**Authoritarian Overtime**:
+The conditional second term triggered by a Pyrrhic re-election in which runaway inflation forces dictatorial policy choices until inevitable regime collapse.
+_Avoid_: bonus round, sudden death, endless mode
 
 **Briefing**:
 The three in-character dispatches presented each Turn: *The Aurelia Chronicle*, *Treasury Memo*, and *Merchant Guild Dispatch*.
 _Avoid_: report, news feed
 
 **Shock**:
-A paced external event drawn every 4 to 6 Turns from the 12-event pool.
+A paced external event drawn from the Scenario's shock pool at a Scenario-defined cadence.
 _Avoid_: random event
 
 **Crisis**:
@@ -33,7 +41,7 @@ A discrete qualitative classification of hidden economic conditions used to sele
 _Avoid_: mood, tier
 
 **Game Run**:
-A single player's active or completed 32-Turn playthrough.
+A single player's active or completed playthrough of a Scenario.
 _Avoid_: save file, session
 
 **Post-Mortem**:

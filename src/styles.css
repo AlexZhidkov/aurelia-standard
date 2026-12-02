@@ -401,6 +401,19 @@ body {
   color: var(--ink-muted);
 }
 
+.btn-qe-enable {
+  margin-top: 0.5rem;
+  font-size: 0.76rem;
+  padding: 0.4rem 0.75rem;
+  border-color: var(--oxblood);
+  color: var(--oxblood);
+}
+
+.btn-qe-enable:hover:not(:disabled) {
+  background: var(--oxblood);
+  color: #fdfaf3;
+}
+
 .emergency-box {
   border: 1px solid var(--oxblood);
   background: #fbf2ef;

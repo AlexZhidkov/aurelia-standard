@@ -6,6 +6,7 @@ import type {
   GameFlags,
   GameRun,
   GameStatus,
+  PolicyDeltas,
   RegimeKey,
   SocietyGrade,
   TurnDecisionInput,
@@ -166,13 +167,14 @@ export function resolveTurn(
     tags.add(decision.choiceConceptTag);
   }
 
+  if (decision.emergencyActions.suspendGold && flags.goldStandardActive) {
+    flags.goldStandardActive = false;
+    tags.add("FIAT_TRANSITION");
+  }
+
   // Apply Emergency Levers (if unlocked)
   let loanTaken = 0;
   if (emergencyUnlocked) {
-    if (decision.emergencyActions.suspendGold && flags.goldStandardActive) {
-      flags.goldStandardActive = false;
-      tags.add("FIAT_TRANSITION");
-    }
     if (decision.emergencyActions.takeForeignLoan) {
       loanTaken = FOREIGN_LOAN_AMOUNT;
       tags.add("DEBT_SLAVERY");
@@ -409,4 +411,134 @@ export function formatTurnCalendar(turn: number, maxTurns: number): {
   const electionNumber = turn <= 16 ? 1 : 2;
   const quartersToElection = Math.max(0, nextElectionTurn - turn);
   return { year, quarter, quartersToElection, electionNumber };
+}
+
+export const MILD_APPROVAL_LOSS_LABELS = [
+  "Costs political capital",
+  "Voter backlash risk",
+  "Tests public patience",
+  "Strains public support",
+  "Risks polling dip",
+] as const;
+
+interface SignedDeltaSpec {
+  strongThreshold: number;
+  mildPos: string | readonly string[];
+  strongPos: string | readonly string[];
+  mildNeg: string | readonly string[];
+  strongNeg: string | readonly string[];
+}
+
+function describeSignedDelta(
+  value: number | undefined,
+  spec: SignedDeltaSpec,
+  rng: () => number,
+): string | null {
+  if (!value) return null;
+  const tier =
+    value > 0
+      ? value >= spec.strongThreshold
+        ? spec.strongPos
+        : spec.mildPos
+      : value <= -spec.strongThreshold
+        ? spec.strongNeg
+        : spec.mildNeg;
+  if (typeof tier === "string") {
+    return tier;
+  }
+  const index = Math.min(tier.length - 1, Math.floor(rng() * tier.length));
+  return tier[index];
+}
+
+/**
+ * Formats policy deltas into qualitative, number-free Keynesian/socialist
+ * briefing tags with mild and strong magnitude tiers.
+ */
+export function formatChoiceSummary(
+  deltas: PolicyDeltas,
+  rng: () => number = Math.random,
+): string {
+  const parts: string[] = [];
+
+  if (deltas.suspendGold) {
+    parts.push("Modernizes monetary policy");
+  }
+
+  const signedSpecs: Array<[number | undefined, SignedDeltaSpec]> = [
+    [
+      deltas.treasuryCash,
+      {
+        strongThreshold: 100,
+        mildPos: "Strengthens treasury balance",
+        strongPos: "Major treasury windfall",
+        mildNeg: "Fiscal stimulus spend",
+        strongNeg: "Major public outlay",
+      },
+    ],
+    [
+      deltas.approval,
+      {
+        strongThreshold: 8,
+        mildPos: "Builds popular mandate",
+        strongPos: "Surging popular mandate",
+        mildNeg: MILD_APPROVAL_LOSS_LABELS,
+        strongNeg: "Severe working-class backlash",
+      },
+    ],
+    [
+      deltas.realCapital,
+      {
+        strongThreshold: 6,
+        mildPos: "Boosts economic capacity",
+        strongPos: "Major capacity expansion",
+        mildNeg: "Short-term output headwind",
+        strongNeg: "Severe output contraction",
+      },
+    ],
+    [
+      deltas.goldReserves,
+      {
+        strongThreshold: 150,
+        mildPos: "Bolsters bullion reserves",
+        strongPos: "Major reserve expansion",
+        mildNeg: "Draws down idle reserves",
+        strongNeg: "Heavy reserve drawdown",
+      },
+    ],
+    [
+      deltas.timePreference,
+      {
+        strongThreshold: 6,
+        mildPos: "Lifts consumer demand",
+        strongPos: "Surging consumer demand",
+        mildNeg: "Dampens spending velocity",
+        strongNeg: "Sharp spending slowdown",
+      },
+    ],
+    [
+      deltas.blackMarketSeverity,
+      {
+        strongThreshold: 6,
+        mildPos: "Shadow-market leakage",
+        strongPos: "Widespread informal leakage",
+        mildNeg: "Curbs informal markets",
+        strongNeg: "Strong market compliance",
+      },
+    ],
+  ];
+
+  for (const [value, spec] of signedSpecs) {
+    const label = describeSignedDelta(value, spec, rng);
+    if (label) parts.push(label);
+  }
+
+  if (deltas.capitalGrowthPenaltyTurns && deltas.capitalGrowthPenaltyTurns > 0) {
+    parts.push(
+      deltas.capitalGrowthPenaltyTurns >= 3
+        ? "Prolonged growth drag"
+        : "Temporary growth drag",
+    );
+  }
+
+  return parts.length > 0 ? parts.join(" · ") : "Maintains policy consensus";
 }
