@@ -147,13 +147,6 @@ export function getLastTaxRevenue(run: GameRun): number {
   return run.history[run.history.length - 1].taxRevenue;
 }
 
-export function areEmergencyLeversUnlocked(
-  vars: EconomicVars,
-  lastVisibleInflation: number,
-): boolean {
-  return vars.treasuryCash < 50 || lastVisibleInflation > 0.15;
-}
-
 export function getMaxMoneyPrint(vars: EconomicVars, flags: GameFlags): number {
   if (!flags.goldStandardActive) {
     return 500;
@@ -196,9 +189,6 @@ export function resolveTurn(
   const flags: GameFlags = { ...run.flags };
   const tags = new Set<ConceptTag>();
 
-  const lastVisibleInflation = getLastVisibleInflation(run);
-  const emergencyUnlocked = areEmergencyLeversUnlocked(vars, lastVisibleInflation);
-
   // Apply Policy Card choice deltas
   const deltas = decision.choiceDeltas;
   if (deltas.treasuryCash) vars.treasuryCash += deltas.treasuryCash;
@@ -234,17 +224,15 @@ export function resolveTurn(
     tags.add("FIAT_TRANSITION");
   }
 
-  // Apply Emergency Levers (if unlocked)
+  // Apply standing Policy Levers
   let loanTaken = 0;
-  if (emergencyUnlocked) {
-    if (decision.emergencyActions.takeForeignLoan) {
-      loanTaken = FOREIGN_LOAN_AMOUNT;
-      tags.add("DEBT_SLAVERY");
-    }
-    if (decision.emergencyActions.enactPriceControls && flags.priceControlsTurnsLeft === 0) {
-      flags.priceControlsTurnsLeft = 2;
-      tags.add("PRICE_CONTROLS");
-    }
+  if (decision.emergencyActions.takeForeignLoan) {
+    loanTaken = FOREIGN_LOAN_AMOUNT;
+    tags.add("DEBT_SLAVERY");
+  }
+  if (decision.emergencyActions.enactPriceControls && flags.priceControlsTurnsLeft === 0) {
+    flags.priceControlsTurnsLeft = 2;
+    tags.add("PRICE_CONTROLS");
   }
 
   const taxRate = clamp(Math.round(decision.taxRate), 5, 60);
@@ -555,7 +543,17 @@ function describeSignedDelta(
 }
 
 /**
- * Formats policy deltas into qualitative, number-free Keynesian/socialist
+ * Formats the exact signed Treasury cost or windfall of a policy choice.
+ */
+export function formatChoiceTreasuryDelta(deltas: PolicyDeltas): string {
+  const amount = Math.round(deltas.treasuryCash ?? 0);
+  if (amount > 0) return `Treasury +${amount}`;
+  if (amount < 0) return `Treasury ${amount}`;
+  return "Treasury 0";
+}
+
+/**
+ * Formats non-fiscal policy deltas into qualitative, number-free Keynesian/socialist
  * briefing tags with mild and strong magnitude tiers.
  */
 export function formatChoiceSummary(
@@ -572,16 +570,6 @@ export function formatChoiceSummary(
   }
 
   const signedSpecs: Array<[number | undefined, SignedDeltaSpec]> = [
-    [
-      deltas.treasuryCash,
-      {
-        strongThreshold: 100,
-        mildPos: "Strengthens treasury balance",
-        strongPos: "Major treasury windfall",
-        mildNeg: "Fiscal stimulus spend",
-        strongNeg: "Major public outlay",
-      },
-    ],
     [
       deltas.approval,
       {

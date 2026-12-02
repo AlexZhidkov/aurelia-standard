@@ -1,0 +1,212 @@
+import {
+  formatChoiceSummary,
+  formatChoiceTreasuryDelta,
+  getMaxMoneyPrint,
+} from "./engine.ts";
+import type { GameRun } from "./types.ts";
+
+export interface DecisionDeskControls {
+  mobileTab: "briefings" | "decisions";
+  selectedChoiceId: string | null;
+  choiceSummaries: Record<string, string>;
+  taxRate: number;
+  moneyPrinted: number;
+  suspendGold: boolean;
+  takeForeignLoan: boolean;
+  enactPriceControls: boolean;
+  submitting: boolean;
+  error: string | null;
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function formatParagraphs(text: string): string {
+  return text
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escapeHtml(p)}</p>`)
+    .join("");
+}
+
+function getTreasuryClass(treasuryCash: number | undefined): string {
+  const amount = Math.round(treasuryCash ?? 0);
+  if (amount > 0) return "treasury-pos";
+  if (amount < 0) return "treasury-neg";
+  return "treasury-neutral";
+}
+
+export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): string {
+  const briefings = run.currentBriefings;
+  const event = run.currentEvent;
+  if (!briefings || !event) {
+    return `<div class="status-screen"><p>Unable to load the current dispatch. Click Restart to begin a new term.</p></div>`;
+  }
+
+  const previewFlags = {
+    ...run.flags,
+    goldStandardActive: run.flags.goldStandardActive && !controls.suspendGold,
+  };
+  const maxPrint = getMaxMoneyPrint(run.vars, previewFlags);
+  const clampedMoneyPrinted = Math.min(controls.moneyPrinted, maxPrint);
+
+  const badgeClass =
+    event.kind === "crisis" ? "crisis" : event.kind === "shock" ? "shock" : "";
+  const badgeLabel =
+    event.kind === "crisis"
+      ? `Crisis: ${(event.crisisType ?? "").replaceAll("_", " ")}`
+      : event.kind === "shock"
+        ? "World Event"
+        : "Cabinet Policy Card";
+
+  const choicesHtml = event.choices
+    .map((choice) => {
+      const checked = choice.id === controls.selectedChoiceId;
+      const treasuryText = formatChoiceTreasuryDelta(choice.deltas);
+      const treasuryClass = getTreasuryClass(choice.deltas.treasuryCash);
+      const summaryText =
+        controls.choiceSummaries[choice.id] ?? formatChoiceSummary(choice.deltas);
+
+      return `
+        <label class="choice-option ${checked ? "selected" : ""}">
+          <input
+            type="radio"
+            name="policyChoice"
+            value="${escapeHtml(choice.id)}"
+            ${checked ? "checked" : ""}
+          />
+          <div class="choice-content">
+            <div class="choice-header">
+              <span class="choice-label">${escapeHtml(choice.label)}</span>
+              <span class="choice-treasury ${treasuryClass}">${escapeHtml(treasuryText)}</span>
+            </div>
+            <span class="choice-summary">${escapeHtml(summaryText)}</span>
+          </div>
+        </label>
+      `;
+    })
+    .join("");
+
+  const priceControlsActive = run.flags.priceControlsTurnsLeft > 0;
+  const priceControlsHtml = priceControlsActive
+    ? `<label class="lever-toggle disabled">
+        <input type="checkbox" id="lever-price-controls" checked disabled />
+        <span><strong>Anti-Price-Gouging Act (Active — ${run.flags.priceControlsTurnsLeft} turn(s) remaining)</strong> — Official consumer price growth is currently capped at 2%.</span>
+      </label>`
+    : `<label class="lever-toggle">
+        <input type="checkbox" id="lever-price-controls" ${controls.enactPriceControls ? "checked" : ""} />
+        <span><strong>Enact Anti-Price-Gouging Act (2 Turns)</strong> — Cap official consumer price growth at 2% to stabilize living costs.</span>
+      </label>`;
+
+  const briefingsHidden = controls.mobileTab !== "briefings" ? "mobile-hidden" : "";
+  const decisionsHidden = controls.mobileTab !== "decisions" ? "mobile-hidden" : "";
+
+  return `
+    <div class="mobile-tabs">
+      <button class="tab-btn ${controls.mobileTab === "briefings" ? "active" : ""}" data-tab="briefings">Briefing Desk</button>
+      <button class="tab-btn ${controls.mobileTab === "decisions" ? "active" : ""}" data-tab="decisions">Decision Desk</button>
+    </div>
+
+    <div class="desk-grid">
+      <section class="briefing-desk desk-pane ${briefingsHidden}" aria-label="Briefing Desk">
+        <article class="chronicle-card">
+          <div class="chronicle-banner">
+            <span>The Aurelia Chronicle</span>
+            <span>${
+              (run.flags.pressCensoredTurns ?? 0) > 0
+                ? `State-Approved Dispatch · Turn ${run.turn}`
+                : `Turn ${run.turn} Dispatch`
+            }</span>
+          </div>
+          <h2 class="chronicle-headline">${escapeHtml(briefings.press.headline ?? "Republic Bulletin")}</h2>
+          ${
+            briefings.press.subhead
+              ? `<p class="chronicle-subhead">${escapeHtml(briefings.press.subhead)}</p>`
+              : ""
+          }
+          <div class="chronicle-body">${formatParagraphs(briefings.press.body)}</div>
+        </article>
+
+        <article class="memo-card">
+          <div class="memo-header">Ministry of the Treasury — Confidential Memo</div>
+          <p class="memo-subject">${escapeHtml(briefings.treasury.subject ?? "Fiscal Outlook")}</p>
+          <p class="memo-body">${escapeHtml(briefings.treasury.body)}</p>
+        </article>
+
+        <article class="guild-card">
+          <div class="guild-header">Merchant Guild — Telegram Dispatch</div>
+          <p class="guild-subject">${escapeHtml(briefings.guild.subject ?? "Market Wire")}</p>
+          <p class="guild-body">${escapeHtml(briefings.guild.body)}</p>
+        </article>
+      </section>
+
+      <section class="decision-desk desk-pane ${decisionsHidden}" aria-label="Decision Desk">
+        <span class="event-badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>
+        <h2 class="event-title">${escapeHtml(event.title)}</h2>
+        <p class="event-desc">${escapeHtml(event.description)}</p>
+
+        <div class="choices-list">${choicesHtml}</div>
+
+        <div class="levers-section">
+          <p class="section-label">Policy Levers</p>
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="tax-slider">Tax Rate</label>
+              <span id="tax-value">${controls.taxRate}%</span>
+            </div>
+            <input id="tax-slider" type="range" min="5" max="60" value="${controls.taxRate}" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="print-slider">Quantitative Easing</label>
+              <span id="print-value">${clampedMoneyPrinted}</span>
+            </div>
+            ${
+              maxPrint === 0
+                ? `<button type="button" class="btn btn-qe-enable" id="enable-qe-btn" ${controls.submitting ? "disabled" : ""}>
+                    Enable Quantitative Easing
+                  </button>`
+                : `<input
+                    id="print-slider"
+                    type="range"
+                    min="0"
+                    max="${maxPrint}"
+                    step="10"
+                    value="${clampedMoneyPrinted}"
+                  />
+                  <div class="slider-hint">
+                    ${
+                      controls.suspendGold && run.flags.goldStandardActive
+                        ? `Quantitative Easing unlocked. Available liquidity injection: ${maxPrint}.`
+                        : `Available liquidity injection: ${maxPrint}.`
+                    }
+                  </div>`
+            }
+          </div>
+
+          <div class="lever-toggles">
+            <label class="lever-toggle">
+              <input type="checkbox" id="lever-foreign-loan" ${controls.takeForeignLoan ? "checked" : ""} />
+              <span><strong>International Bank Loan (+300 Treasury)</strong> — Immediate Treasury relief; adds 300 foreign debt at 4% quarterly interest.</span>
+            </label>
+            ${priceControlsHtml}
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="advance-turn-btn" ${controls.submitting ? "disabled" : ""}>
+          ${controls.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Advance Turn"}
+        </button>
+
+        ${controls.error ? `<p class="error-text">${escapeHtml(controls.error)}</p>` : ""}
+      </section>
+    </div>
+  `;
+}

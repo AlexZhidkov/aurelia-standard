@@ -4,13 +4,12 @@ import {
   fetchEventForTurn,
   fetchRegimeBriefing,
 } from "./contentRepository.ts";
+import { escapeHtml, renderActiveDesk } from "./decisionDesk.ts";
 import {
-  areEmergencyLeversUnlocked,
   classifyRegime,
   determineNextEventKind,
   formatChoiceSummary,
   formatTurnCalendar,
-  getLastVisibleInflation,
   getMaxMoneyPrint,
   resolveTurn,
 } from "./engine.ts";
@@ -58,24 +57,6 @@ const state: AppState = {
   takeForeignLoan: false,
   enactPriceControls: false,
 };
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-function formatParagraphs(text: string): string {
-  return text
-    .split(/\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => `<p>${escapeHtml(p)}</p>`)
-    .join("");
-}
 
 function resetDecisionControls(run: GameRun): void {
   const choices = run.currentEvent?.choices ?? [];
@@ -299,181 +280,6 @@ function renderPostMortem(run: GameRun): string {
   `;
 }
 
-function renderActiveDesk(run: GameRun): string {
-  const briefings = run.currentBriefings;
-  const event = run.currentEvent;
-  if (!briefings || !event) {
-    return `<div class="status-screen"><p>Unable to load the current dispatch. Click Restart to begin a new term.</p></div>`;
-  }
-
-  const lastInflation = getLastVisibleInflation(run);
-  const emergencyUnlocked = areEmergencyLeversUnlocked(run.vars, lastInflation);
-  const previewFlags = {
-    ...run.flags,
-    goldStandardActive: run.flags.goldStandardActive && !state.suspendGold,
-  };
-  const maxPrint = getMaxMoneyPrint(run.vars, previewFlags);
-  if (state.moneyPrinted > maxPrint) {
-    state.moneyPrinted = maxPrint;
-  }
-
-  const badgeClass =
-    event.kind === "crisis" ? "crisis" : event.kind === "shock" ? "shock" : "";
-  const badgeLabel =
-    event.kind === "crisis"
-      ? `Crisis: ${(event.crisisType ?? "").replaceAll("_", " ")}`
-      : event.kind === "shock"
-        ? "World Event"
-        : "Cabinet Policy Card";
-
-  const choicesHtml = event.choices
-    .map((choice) => {
-      const checked = choice.id === state.selectedChoiceId;
-      return `
-        <label class="choice-option ${checked ? "selected" : ""}">
-          <input
-            type="radio"
-            name="policyChoice"
-            value="${escapeHtml(choice.id)}"
-            ${checked ? "checked" : ""}
-          />
-          <div>
-            <span class="choice-label">${escapeHtml(choice.label)}</span>
-            <span class="choice-summary">${escapeHtml(state.choiceSummaries[choice.id] ?? formatChoiceSummary(choice.deltas))}</span>
-          </div>
-        </label>
-      `;
-    })
-    .join("");
-
-  const emergencyHtml = emergencyUnlocked
-    ? `
-      <div class="emergency-box">
-        <p class="emergency-title">Emergency Stabilization Measures</p>
-        ${
-          run.flags.goldStandardActive
-            ? `<label class="emergency-toggle">
-                <input type="checkbox" id="lever-suspend-gold" ${state.suspendGold ? "checked" : ""} />
-                <span><strong>Suspend Gold Convertibility</strong> — Decouple the currency from bullion reserves to remove the ceiling on Quantitative Easing.</span>
-              </label>`
-            : ""
-        }
-        <label class="emergency-toggle">
-          <input type="checkbox" id="lever-foreign-loan" ${state.takeForeignLoan ? "checked" : ""} />
-          <span><strong>International Bank Loan (+300 Cash)</strong> — Immediate treasury relief; adds 300 foreign debt at 4% quarterly interest.</span>
-        </label>
-        ${
-          run.flags.priceControlsTurnsLeft === 0
-            ? `<label class="emergency-toggle">
-                <input type="checkbox" id="lever-price-controls" ${state.enactPriceControls ? "checked" : ""} />
-                <span><strong>Enact Anti-Price-Gouging Act (2 Turns)</strong> — Cap official consumer price growth at 2% to stabilize living costs.</span>
-              </label>`
-            : `<p class="slider-hint">Anti-Price-Gouging Act active for ${run.flags.priceControlsTurnsLeft} more turn(s).</p>`
-        }
-      </div>
-    `
-    : "";
-
-  const briefingsHidden = state.mobileTab !== "briefings" ? "mobile-hidden" : "";
-  const decisionsHidden = state.mobileTab !== "decisions" ? "mobile-hidden" : "";
-
-  return `
-    <div class="mobile-tabs">
-      <button class="tab-btn ${state.mobileTab === "briefings" ? "active" : ""}" data-tab="briefings">Briefing Desk</button>
-      <button class="tab-btn ${state.mobileTab === "decisions" ? "active" : ""}" data-tab="decisions">Decision Desk</button>
-    </div>
-
-    <div class="desk-grid">
-      <section class="briefing-desk desk-pane ${briefingsHidden}" aria-label="Briefing Desk">
-        <article class="chronicle-card">
-          <div class="chronicle-banner">
-            <span>The Aurelia Chronicle</span>
-            <span>${
-              (run.flags.pressCensoredTurns ?? 0) > 0
-                ? `State-Approved Dispatch · Turn ${run.turn}`
-                : `Turn ${run.turn} Dispatch`
-            }</span>
-          </div>
-          <h2 class="chronicle-headline">${escapeHtml(briefings.press.headline ?? "Republic Bulletin")}</h2>
-          ${
-            briefings.press.subhead
-              ? `<p class="chronicle-subhead">${escapeHtml(briefings.press.subhead)}</p>`
-              : ""
-          }
-          <div class="chronicle-body">${formatParagraphs(briefings.press.body)}</div>
-        </article>
-
-        <article class="memo-card">
-          <div class="memo-header">Ministry of the Treasury — Confidential Memo</div>
-          <p class="memo-subject">${escapeHtml(briefings.treasury.subject ?? "Fiscal Outlook")}</p>
-          <p class="memo-body">${escapeHtml(briefings.treasury.body)}</p>
-        </article>
-
-        <article class="guild-card">
-          <div class="guild-header">Merchant Guild — Telegram Dispatch</div>
-          <p class="guild-subject">${escapeHtml(briefings.guild.subject ?? "Market Wire")}</p>
-          <p class="guild-body">${escapeHtml(briefings.guild.body)}</p>
-        </article>
-      </section>
-
-      <section class="decision-desk desk-pane ${decisionsHidden}" aria-label="Decision Desk">
-        <span class="event-badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>
-        <h2 class="event-title">${escapeHtml(event.title)}</h2>
-        <p class="event-desc">${escapeHtml(event.description)}</p>
-
-        <div class="choices-list">${choicesHtml}</div>
-
-        <div class="levers-section">
-          <p class="section-label">Fiscal &amp; Monetary Levers</p>
-          <div class="slider-group">
-            <div class="slider-header">
-              <label for="tax-slider">Tax Rate</label>
-              <span id="tax-value">${state.taxRate}%</span>
-            </div>
-            <input id="tax-slider" type="range" min="5" max="60" value="${state.taxRate}" />
-          </div>
-
-          <div class="slider-group">
-            <div class="slider-header">
-              <label for="print-slider">Quantitative Easing</label>
-              <span id="print-value">${state.moneyPrinted}</span>
-            </div>
-            ${
-              maxPrint === 0
-                ? `<button type="button" class="btn btn-qe-enable" id="enable-qe-btn" ${state.submitting ? "disabled" : ""}>
-                    Enable Quantitative Easing
-                  </button>`
-                : `<input
-                    id="print-slider"
-                    type="range"
-                    min="0"
-                    max="${maxPrint}"
-                    step="10"
-                    value="${state.moneyPrinted}"
-                  />
-                  <div class="slider-hint">
-                    ${
-                      state.suspendGold && run.flags.goldStandardActive
-                        ? `Gold Convertibility suspended for this turn. Available liquidity injection: ${maxPrint}.`
-                        : `Available liquidity injection: ${maxPrint}.`
-                    }
-                  </div>`
-            }
-          </div>
-        </div>
-
-        ${emergencyHtml}
-
-        <button class="btn btn-primary" id="advance-turn-btn" ${state.submitting ? "disabled" : ""}>
-          ${state.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Advance Turn"}
-        </button>
-
-        ${state.error ? `<p class="error-text">${escapeHtml(state.error)}</p>` : ""}
-      </section>
-    </div>
-  `;
-}
-
 function render(): void {
   const root = document.getElementById("app");
   if (!root) return;
@@ -498,6 +304,16 @@ function render(): void {
     `;
     document.getElementById("retry-init-btn")?.addEventListener("click", () => void init());
     return;
+  }
+
+  if (state.run.status === "ACTIVE") {
+    const maxPrint = getMaxMoneyPrint(state.run.vars, {
+      ...state.run.flags,
+      goldStandardActive: state.run.flags.goldStandardActive && !state.suspendGold,
+    });
+    if (state.moneyPrinted > maxPrint) {
+      state.moneyPrinted = maxPrint;
+    }
   }
 
   const cal = formatTurnCalendar(state.run.turn, state.run.maxTurns);
@@ -528,7 +344,7 @@ function render(): void {
       <main>
         ${
           state.run.status === "ACTIVE"
-            ? renderActiveDesk(state.run)
+            ? renderActiveDesk(state.run, state)
             : renderPostMortem(state.run)
         }
       </main>
@@ -576,11 +392,6 @@ function bindEvents(): void {
 
   document.getElementById("enable-qe-btn")?.addEventListener("click", () => {
     state.suspendGold = true;
-    render();
-  });
-
-  document.getElementById("lever-suspend-gold")?.addEventListener("change", (e) => {
-    state.suspendGold = (e.target as HTMLInputElement).checked;
     render();
   });
 

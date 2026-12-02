@@ -349,10 +349,41 @@ body {
   accent-color: var(--oxblood);
 }
 
+.choice-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.choice-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
 .choice-label {
   display: block;
   font-weight: 700;
   font-size: 0.92rem;
+}
+
+.choice-treasury {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.choice-treasury.treasury-pos {
+  color: var(--forest);
+}
+
+.choice-treasury.treasury-neg {
+  color: var(--oxblood);
+}
+
+.choice-treasury.treasury-neutral {
+  color: var(--ink-muted);
 }
 
 .choice-summary {
@@ -414,37 +445,28 @@ body {
   color: #fdfaf3;
 }
 
-.emergency-box {
-  border: 1px solid var(--oxblood);
-  background: #fbf2ef;
-  padding: 0.9rem 1rem;
-  margin-bottom: 1.2rem;
+.lever-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--rule);
 }
 
-.emergency-title {
-  font-family: var(--mono);
-  font-size: 0.76rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--oxblood);
-  font-weight: 700;
-  margin: 0 0 0.6rem;
-}
-
-.emergency-toggle {
+.lever-toggle {
   display: flex;
   gap: 0.55rem;
   align-items: flex-start;
   font-size: 0.85rem;
-  margin-bottom: 0.5rem;
   cursor: pointer;
 }
 
-.emergency-toggle:last-child {
-  margin-bottom: 0;
+.lever-toggle.disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
-.emergency-toggle input {
+.lever-toggle input {
   margin-top: 0.2rem;
   accent-color: var(--oxblood);
 }

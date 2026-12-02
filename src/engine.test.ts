@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  areEmergencyLeversUnlocked,
   classifyRegime,
   computeFinalScore,
   computeSocietyGrade,
   createInitialRunState,
   determineNextEventKind,
   formatChoiceSummary,
+  formatChoiceTreasuryDelta,
   formatTurnCalendar,
   getMaxMoneyPrint,
   getScenarioConfig,
@@ -285,9 +285,8 @@ describe("Economic Engine", () => {
     expect(getMaxMoneyPrint(run.vars, run.flags)).toBe(500);
   });
 
-  it("allows suspending the gold standard even when emergency levers are locked", () => {
+  it("allows suspending gold convertibility on Turn 1 when treasury and inflation are healthy", () => {
     let run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
-    expect(areEmergencyLeversUnlocked(run.vars, 0)).toBe(false);
     expect(run.flags.goldStandardActive).toBe(true);
 
     run = resolveTurn(
@@ -301,6 +300,44 @@ describe("Economic Engine", () => {
     expect(run.flags.goldStandardActive).toBe(false);
     expect(run.vars.moneySupply).toBe(1200);
     expect(run.history[run.history.length - 1].conceptTags).toContain("FIAT_TRANSITION");
+  });
+
+  it("applies Policy Levers unconditionally from Turn 1 across both Scenarios and ignores price controls when active", () => {
+    for (const scenarioId of ["fiat-trap-4y", "mvp-first-cut-8y"] as const) {
+      const initial = createInitialRunState(`turn1-levers-${scenarioId}`, scenarioId, () => 0);
+      expect(initial.vars.treasuryCash).toBe(150);
+
+      const resolved = resolveTurn(
+        initial,
+        baseDecision({
+          moneyPrinted: 100,
+          emergencyActions: {
+            suspendGold: true,
+            takeForeignLoan: true,
+            enactPriceControls: true,
+          },
+        }),
+      );
+
+      expect(resolved.flags.goldStandardActive).toBe(false);
+      expect(resolved.vars.moneySupply).toBe(1100);
+      expect(resolved.vars.foreignDebt).toBe(300);
+      expect(resolved.vars.treasuryCash).toBe(580);
+      expect(resolved.flags.priceControlsTurnsLeft).toBe(1);
+      expect(resolved.history[resolved.history.length - 1].loanTaken).toBe(300);
+      expect(resolved.history[resolved.history.length - 1].conceptTags).toEqual(
+        expect.arrayContaining(["FIAT_TRANSITION", "DEBT_SLAVERY", "PRICE_CONTROLS"]),
+      );
+
+      // Enacting price controls while already active (priceControlsTurnsLeft > 0) does not extend it
+      const next = resolveTurn(
+        resolved,
+        baseDecision({
+          emergencyActions: { enactPriceControls: true },
+        }),
+      );
+      expect(next.flags.priceControlsTurnsLeft).toBe(0);
+    }
   });
 
   it("models the 3-turn Cantillon delay: approval boost now, inflation spike 3 turns later", () => {
@@ -424,13 +461,6 @@ describe("Economic Engine", () => {
     expect(computeSocietyGrade(30)).toBe("F");
   });
 
-  it("unlocks emergency levers when treasuryCash < 50 or inflation > 0.15", () => {
-    const run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
-    expect(areEmergencyLeversUnlocked(run.vars, 0)).toBe(false);
-    expect(areEmergencyLeversUnlocked({ ...run.vars, treasuryCash: 49 }, 0)).toBe(true);
-    expect(areEmergencyLeversUnlocked(run.vars, 0.16)).toBe(true);
-  });
-
   it("selects state-driven crises before shocks or routine events", () => {
     const run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     expect(determineNextEventKind(run, () => 0).kind).toBe("routine");
@@ -467,9 +497,19 @@ describe("Economic Engine", () => {
   });
 });
 
+describe("formatChoiceTreasuryDelta", () => {
+  it("formats exact signed Treasury deltas and zero", () => {
+    expect(formatChoiceTreasuryDelta({ treasuryCash: -90 })).toBe("Treasury -90");
+    expect(formatChoiceTreasuryDelta({ treasuryCash: 10 })).toBe("Treasury +10");
+    expect(formatChoiceTreasuryDelta({ treasuryCash: 0 })).toBe("Treasury 0");
+    expect(formatChoiceTreasuryDelta({})).toBe("Treasury 0");
+  });
+});
+
 describe("formatChoiceSummary", () => {
-  it("returns neutral consensus message when deltas are empty or zero", () => {
+  it("returns neutral consensus message when deltas are empty, zero, or treasury-only", () => {
     expect(formatChoiceSummary({})).toBe("Maintains policy consensus");
+    expect(formatChoiceSummary({ treasuryCash: -90 })).toBe("Maintains policy consensus");
     expect(
       formatChoiceSummary({
         treasuryCash: 0,
@@ -484,12 +524,12 @@ describe("formatChoiceSummary", () => {
     ).toBe("Maintains policy consensus");
   });
 
-  it("distinguishes mild and strong tiers for approval and treasuryCash", () => {
+  it("distinguishes mild and strong tiers for approval without fiscal text", () => {
     expect(formatChoiceSummary({ approval: 4, treasuryCash: -50 })).toBe(
-      "Fiscal stimulus spend · Builds popular mandate",
+      "Builds popular mandate",
     );
     expect(formatChoiceSummary({ approval: 8, treasuryCash: -100 })).toBe(
-      "Major public outlay · Surging popular mandate",
+      "Surging popular mandate",
     );
     MILD_APPROVAL_LOSS_LABELS.forEach((label, idx) => {
       expect(
@@ -497,15 +537,13 @@ describe("formatChoiceSummary", () => {
           { approval: -3, treasuryCash: 40 },
           () => idx / MILD_APPROVAL_LOSS_LABELS.length,
         ),
-      ).toBe(`Strengthens treasury balance · ${label}`);
+      ).toBe(label);
     });
     const defaultMildNeg = formatChoiceSummary({ approval: -3, treasuryCash: 40 });
-    expect(MILD_APPROVAL_LOSS_LABELS.map((l) => `Strengthens treasury balance · ${l}`)).toContain(
-      defaultMildNeg,
-    );
+    expect(MILD_APPROVAL_LOSS_LABELS).toContain(defaultMildNeg);
     expect(defaultMildNeg).not.toMatch(/\d/);
     expect(formatChoiceSummary({ approval: -8, treasuryCash: 100 })).toBe(
-      "Major treasury windfall · Severe working-class backlash",
+      "Severe working-class backlash",
     );
   });
 
