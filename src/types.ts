@@ -1,10 +1,33 @@
+export type ScenarioId = "mvp-first-cut-8y" | "fiat-trap-4y";
+
+export type GamePhase = "TERM_1" | "AUTHORITARIAN_OVERTIME";
+
 export type GameStatus =
   | "ACTIVE"
   | "WON"
   | "ECONOMIC_COLLAPSE_INFLATION"
   | "ECONOMIC_COLLAPSE_CAPITAL"
   | "POLITICAL_COUP"
-  | "ELECTION_LOST";
+  | "ELECTION_LOST"
+  | "REGIME_COLLAPSE";
+
+export interface ScenarioConfig {
+  id: ScenarioId;
+  term1MaxTurns: number;
+  overtimeMaxTurns: number | null;
+  cantillonLagTurns: number;
+  shockIntervalMin: number;
+  shockIntervalMax: number;
+  rawInflationPrintMultiplier: number;
+  rawInflationBackingPenalty: number;
+  timePreferenceInflationScale: number;
+  capitalGrowthFactor: number;
+  approvalInflationScale: number;
+  approvalGrowthBonus: number;
+  approvalBaseDrift: number;
+  overtimeDecayEscalation: number;
+  allowWinState: boolean;
+}
 
 export type SocietyGrade = "S" | "A" | "B" | "C" | "D" | "F";
 
@@ -47,6 +70,7 @@ export interface GameFlags {
   priceControlsTurnsLeft: number;
   blackMarketSeverity: number;
   capitalGrowthPenaltyTurns: number;
+  pressCensoredTurns?: number;
 }
 
 export interface CantillonEntry {
@@ -85,6 +109,7 @@ export interface PolicyDeltas {
   blackMarketSeverity?: number;
   capitalGrowthPenaltyTurns?: number;
   suspendGold?: boolean;
+  pressCensoredTurns?: number;
 }
 
 export interface PolicyChoice {
@@ -111,6 +136,7 @@ export interface BriefingBundle {
 export interface GameEvent {
   id: string;
   kind: EventKind;
+  phase?: GamePhase;
   crisisType?: CrisisType;
   title: string;
   description: string;
@@ -154,6 +180,8 @@ export interface TurnDecisionInput {
 
 export interface GameRun {
   id: string;
+  scenarioId: ScenarioId;
+  phase: GamePhase;
   turn: number;
   maxTurns: number;
   status: GameStatus;

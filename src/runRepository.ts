@@ -6,6 +6,7 @@ import {
   orderBy,
   query,
   setDoc,
+  where,
 } from "firebase/firestore";
 import {
   fetchEventForTurn,
@@ -13,12 +14,22 @@ import {
 } from "./contentRepository.ts";
 import { createInitialRunState } from "./engine.ts";
 import { getDb } from "./firebase.ts";
-import type { GameRun } from "./types.ts";
+import type { GameRun, ScenarioId } from "./types.ts";
 
-export async function loadLatestRun(uid: string): Promise<GameRun | null> {
+export const ACTIVE_SCENARIO_ID: ScenarioId = "mvp-first-cut-8y";
+
+export async function loadLatestRun(
+  uid: string,
+  scenarioId: ScenarioId = ACTIVE_SCENARIO_ID,
+): Promise<GameRun | null> {
   const db = getDb();
   const runsRef = collection(db, "users", uid, "runs");
-  const q = query(runsRef, orderBy("updatedAt", "desc"), limit(1));
+  const q = query(
+    runsRef,
+    where("scenarioId", "==", scenarioId),
+    orderBy("updatedAt", "desc"),
+    limit(1),
+  );
   const snap = await getDocs(q);
   if (snap.empty) {
     return null;
@@ -32,13 +43,16 @@ export async function saveRun(uid: string, run: GameRun): Promise<void> {
   await setDoc(runRef, run);
 }
 
-export async function createNewRun(uid: string): Promise<GameRun> {
+export async function createNewRun(
+  uid: string,
+  scenarioId: ScenarioId = ACTIVE_SCENARIO_ID,
+): Promise<GameRun> {
   const runId = crypto.randomUUID();
-  const baseRun = createInitialRunState(runId);
+  const baseRun = createInitialRunState(runId, scenarioId);
 
   const [inauguration, firstEvent] = await Promise.all([
-    fetchInaugurationBriefing(),
-    fetchEventForTurn("routine", []),
+    fetchInaugurationBriefing(scenarioId),
+    fetchEventForTurn(scenarioId, "routine", [], undefined, baseRun.phase),
   ]);
 
   const initializedRun: GameRun = {

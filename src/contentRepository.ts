@@ -15,8 +15,10 @@ import type {
   CrisisType,
   EventKind,
   GameEvent,
+  GamePhase,
   RegimeBriefingDoc,
   RegimeKey,
+  ScenarioId,
 } from "./types.ts";
 
 function pickUnused<T extends { id: string }>(items: T[], usedIds: string[]): T | null {
@@ -29,12 +31,14 @@ function pickUnused<T extends { id: string }>(items: T[], usedIds: string[]): T 
 }
 
 export async function fetchEventForTurn(
+  scenarioId: ScenarioId,
   kind: EventKind,
   usedIds: string[],
   crisisType?: CrisisType,
+  phase?: GamePhase,
 ): Promise<GameEvent> {
   const db = getDb();
-  const eventsRef = collection(db, "content_events");
+  const eventsRef = collection(db, "scenarios", scenarioId, "events");
 
   const q =
     kind === "crisis" && crisisType
@@ -43,21 +47,26 @@ export async function fetchEventForTurn(
 
   const snap = await getDocs(q);
   const events = snap.docs.map((d) => ({ ...(d.data() as GameEvent), id: d.id }));
-  const chosen = pickUnused(events, usedIds);
+  const phaseFiltered = phase ? events.filter((e) => e.phase === phase) : [];
+  const candidates = phaseFiltered.length > 0 ? phaseFiltered : events;
+  const chosen = pickUnused(candidates, usedIds);
 
   if (!chosen) {
-    throw new Error(`No Firestore event found for kind=${kind} crisisType=${crisisType ?? "none"}`);
+    throw new Error(
+      `No Firestore event found for scenario=${scenarioId} kind=${kind} crisisType=${crisisType ?? "none"}`,
+    );
   }
   return chosen;
 }
 
 async function fetchChannelBriefing(
+  scenarioId: ScenarioId,
   channel: BriefingChannel,
   regime: RegimeKey,
   usedBriefingIds: string[],
 ): Promise<RegimeBriefingDoc> {
   const db = getDb();
-  const briefingsRef = collection(db, "content_briefings");
+  const briefingsRef = collection(db, "scenarios", scenarioId, "briefings");
   const primaryKey = `${channel}:${regime}`;
 
   let snap = await getDocs(query(briefingsRef, where("channelRegime", "==", primaryKey)));
@@ -68,19 +77,19 @@ async function fetchChannelBriefing(
   const docs = snap.docs.map((d) => ({ ...(d.data() as RegimeBriefingDoc), id: d.id }));
   const chosen = pickUnused(docs, usedBriefingIds);
   if (!chosen) {
-    throw new Error(`No Firestore briefing found for ${primaryKey}`);
+    throw new Error(`No Firestore briefing found for scenario=${scenarioId} ${primaryKey}`);
   }
   return chosen;
 }
 
-export async function fetchInaugurationBriefing(): Promise<{
+export async function fetchInaugurationBriefing(scenarioId: ScenarioId): Promise<{
   bundle: BriefingBundle;
   briefingIds: string[];
 }> {
   const [press, treasury, guild] = await Promise.all([
-    fetchChannelBriefing("press", "inauguration", []),
-    fetchChannelBriefing("treasury", "inauguration", []),
-    fetchChannelBriefing("guild", "inauguration", []),
+    fetchChannelBriefing(scenarioId, "press", "inauguration", []),
+    fetchChannelBriefing(scenarioId, "treasury", "inauguration", []),
+    fetchChannelBriefing(scenarioId, "guild", "inauguration", []),
   ]);
 
   return {
@@ -94,6 +103,7 @@ export async function fetchInaugurationBriefing(): Promise<{
 }
 
 export async function fetchRegimeBriefing(
+  scenarioId: ScenarioId,
   regime: RegimeKey,
   usedBriefingIds: string[],
 ): Promise<{
@@ -101,9 +111,9 @@ export async function fetchRegimeBriefing(
   briefingIds: string[];
 }> {
   const [press, treasury, guild] = await Promise.all([
-    fetchChannelBriefing("press", regime, usedBriefingIds),
-    fetchChannelBriefing("treasury", regime, usedBriefingIds),
-    fetchChannelBriefing("guild", regime, usedBriefingIds),
+    fetchChannelBriefing(scenarioId, "press", regime, usedBriefingIds),
+    fetchChannelBriefing(scenarioId, "treasury", regime, usedBriefingIds),
+    fetchChannelBriefing(scenarioId, "guild", regime, usedBriefingIds),
   ]);
 
   return {

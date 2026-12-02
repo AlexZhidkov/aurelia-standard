@@ -8,6 +8,8 @@ import type {
   GameStatus,
   PolicyDeltas,
   RegimeKey,
+  ScenarioConfig,
+  ScenarioId,
   SocietyGrade,
   TurnDecisionInput,
   TurnHistoryEntry,
@@ -18,21 +20,71 @@ export const BASE_UPKEEP = 120;
 export const FOREIGN_LOAN_AMOUNT = 300;
 export const DEBT_QUARTERLY_RATE = 0.04;
 
+export const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
+  "mvp-first-cut-8y": {
+    id: "mvp-first-cut-8y",
+    term1MaxTurns: 32,
+    overtimeMaxTurns: null,
+    cantillonLagTurns: 3,
+    shockIntervalMin: 4,
+    shockIntervalMax: 6,
+    rawInflationPrintMultiplier: 1.8,
+    rawInflationBackingPenalty: 0.15,
+    timePreferenceInflationScale: 40,
+    capitalGrowthFactor: 0.15,
+    approvalInflationScale: 60,
+    approvalGrowthBonus: 2,
+    approvalBaseDrift: 0,
+    overtimeDecayEscalation: 0,
+    allowWinState: true,
+  },
+  "fiat-trap-4y": {
+    id: "fiat-trap-4y",
+    term1MaxTurns: 16,
+    overtimeMaxTurns: 32,
+    cantillonLagTurns: 2,
+    shockIntervalMin: 2,
+    shockIntervalMax: 3,
+    rawInflationPrintMultiplier: 2.2,
+    rawInflationBackingPenalty: 0.2,
+    timePreferenceInflationScale: 50,
+    capitalGrowthFactor: 0.15,
+    approvalInflationScale: 70,
+    approvalGrowthBonus: 0,
+    approvalBaseDrift: -1.5,
+    overtimeDecayEscalation: 0.03,
+    allowWinState: false,
+  },
+};
+
+export function getScenarioConfig(scenarioId: ScenarioId): ScenarioConfig {
+  return SCENARIO_CONFIGS[scenarioId];
+}
+
+function nextShockInterval(config: ScenarioConfig, rng: () => number): number {
+  const span = config.shockIntervalMax - config.shockIntervalMin + 1;
+  return config.shockIntervalMin + Math.floor(rng() * span);
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
 export function createInitialRunState(
   id: string,
+  scenarioId: ScenarioId = "mvp-first-cut-8y",
   rng: () => number = Math.random,
   now: number = Date.now(),
 ): GameRun {
-  const nextShockTurn = 4 + Math.floor(rng() * 3); // 4..6
+  const config = getScenarioConfig(scenarioId);
+  const nextShockTurn = nextShockInterval(config, rng);
 
   return {
     id,
+    scenarioId,
+    phase: "TERM_1",
     turn: 1,
-    maxTurns: MAX_TURNS,
+    maxTurns: config.term1MaxTurns,
     status: "ACTIVE",
     endReason: null,
     finalScore: null,
@@ -51,6 +103,7 @@ export function createInitialRunState(
       priceControlsTurnsLeft: 0,
       blackMarketSeverity: 0,
       capitalGrowthPenaltyTurns: 0,
+      pressCensoredTurns: 0,
     },
     cantillonQueue: [],
     shocks: {
@@ -135,6 +188,7 @@ export function resolveTurn(
     return run;
   }
 
+  const config = getScenarioConfig(run.scenarioId);
   const turn = run.turn;
   const vars: EconomicVars = { ...run.vars };
   const flags: GameFlags = { ...run.flags };
@@ -202,11 +256,11 @@ export function resolveTurn(
     tags.add("DEBT_SLAVERY");
   }
 
-  // Step 2: Cantillon Delay Queue (3-turn lag)
+  // Step 2: Cantillon Delay Queue
   const queue = run.cantillonQueue.map((item) => ({ ...item }));
   if (moneyPrinted > 0) {
     vars.moneySupply += moneyPrinted;
-    queue.push({ dueTurn: turn + 3, moneyAdded: moneyPrinted });
+    queue.push({ dueTurn: turn + config.cantillonLagTurns, moneyAdded: moneyPrinted });
     vars.approval += Math.min(12, moneyPrinted / 30);
     tags.add("CANTILLON_EFFECT");
   }
@@ -224,8 +278,8 @@ export function resolveTurn(
 
   const backingRatio = vars.moneySupply > 0 ? vars.goldReserves / vars.moneySupply : 1;
   const rawInflation =
-    (vars.moneySupply > 0 ? (maturedPrint / vars.moneySupply) * 1.8 : 0) +
-    Math.max(0, (1 - backingRatio) * 0.15);
+    (vars.moneySupply > 0 ? (maturedPrint / vars.moneySupply) * config.rawInflationPrintMultiplier : 0) +
+    Math.max(0, (1 - backingRatio) * config.rawInflationBackingPenalty);
 
   let visibleInflation: number;
   if (flags.priceControlsTurnsLeft > 0) {
@@ -245,7 +299,7 @@ export function resolveTurn(
   // Step 4: Time Preference & Real Capital (Austrian Core)
   vars.timePreference = clamp(
     vars.timePreference +
-      visibleInflation * 40 +
+      visibleInflation * config.timePreferenceInflationScale +
       Math.max(0, (taxRate - 20) * 0.3) -
       (flags.goldStandardActive ? 1.5 : 0),
     5,
@@ -258,7 +312,9 @@ export function resolveTurn(
   }
 
   const capitalGrowth =
-    (35 - vars.timePreference) * 0.15 - flags.blackMarketSeverity * 0.08 - tradePenalty;
+    (35 - vars.timePreference) * config.capitalGrowthFactor -
+    flags.blackMarketSeverity * 0.08 -
+    tradePenalty;
   vars.realCapital = Math.max(0, vars.realCapital + capitalGrowth);
 
   if (capitalGrowth < 0) {
@@ -268,10 +324,11 @@ export function resolveTurn(
   // Step 5: Political Approval
   vars.approval = clamp(
     vars.approval -
-      visibleInflation * 60 -
+      visibleInflation * config.approvalInflationScale -
       Math.max(0, (taxRate - 25) * 0.5) -
       flags.blackMarketSeverity * 0.3 +
-      (capitalGrowth > 0 ? 2 : -3),
+      (capitalGrowth > 0 ? config.approvalGrowthBonus : -3) +
+      config.approvalBaseDrift,
     0,
     100,
   );
@@ -294,7 +351,7 @@ export function resolveTurn(
   } else if ((turn === 16 || turn === run.maxTurns) && vars.approval < 50) {
     status = "ELECTION_LOST";
     endReason = status;
-  } else if (turn >= run.maxTurns) {
+  } else if (turn >= run.maxTurns && config.allowWinState) {
     // Step 7: Win Condition & Grading
     status = "WON";
     endReason = "WON";
@@ -367,7 +424,8 @@ export function determineNextEventKind(
   }
 
   if (turn >= shocks.nextShockTurn) {
-    const interval = 4 + Math.floor(rng() * 3); // 4..6
+    const config = getScenarioConfig(run.scenarioId);
+    const interval = nextShockInterval(config, rng);
     return { kind: "shock", nextShockTurn: turn + interval };
   }
 

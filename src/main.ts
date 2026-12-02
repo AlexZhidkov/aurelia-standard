@@ -104,6 +104,11 @@ function describeEndReason(status: GameStatus): { title: string; detail: string 
         title: "Election Defeat",
         detail: "Voters rejected your administration at the ballot box with approval below 50%.",
       };
+    case "REGIME_COLLAPSE":
+      return {
+        title: "Regime Collapse",
+        detail: "Emergency rule collapsed under runaway inflation and institutional breakdown.",
+      };
     default:
       return { title: "Term Ended", detail: "" };
   }
@@ -190,9 +195,11 @@ async function handleAdvanceTurn(): Promise<void> {
           : [];
 
     const nextEvent = await fetchEventForTurn(
+      resolved.scenarioId,
       selection.kind,
       usedIds,
       selection.crisisType,
+      resolved.phase,
     );
 
     let nextBriefings = nextEvent.briefings;
@@ -200,7 +207,11 @@ async function handleAdvanceTurn(): Promise<void> {
 
     if (!nextBriefings) {
       const regime = classifyRegime(resolved);
-      const fetched = await fetchRegimeBriefing(regime, resolved.usedBriefingIds);
+      const fetched = await fetchRegimeBriefing(
+        resolved.scenarioId,
+        regime,
+        resolved.usedBriefingIds,
+      );
       nextBriefings = fetched.bundle;
       addedBriefingIds = fetched.briefingIds;
     }

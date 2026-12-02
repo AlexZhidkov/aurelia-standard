@@ -9,8 +9,10 @@ import {
   formatChoiceSummary,
   formatTurnCalendar,
   getMaxMoneyPrint,
+  getScenarioConfig,
   MILD_APPROVAL_LOSS_LABELS,
   resolveTurn,
+  SCENARIO_CONFIGS,
 } from "./engine.ts";
 import type { TurnDecisionInput } from "./types.ts";
 
@@ -28,7 +30,9 @@ function baseDecision(overrides: Partial<TurnDecisionInput> = {}): TurnDecisionI
 
 describe("Economic Engine", () => {
   it("initializes Turn 1 with spec baseline values", () => {
-    const run = createInitialRunState("run-1", () => 0);
+    const run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
+    expect(run.scenarioId).toBe("mvp-first-cut-8y");
+    expect(run.phase).toBe("TERM_1");
     expect(run.turn).toBe(1);
     expect(run.maxTurns).toBe(32);
     expect(run.status).toBe("ACTIVE");
@@ -40,11 +44,31 @@ describe("Economic Engine", () => {
     expect(run.vars.approval).toBe(60);
     expect(run.vars.treasuryCash).toBe(150);
     expect(run.flags.goldStandardActive).toBe(true);
+    expect(run.flags.pressCensoredTurns).toBe(0);
     expect(run.shocks.nextShockTurn).toBe(4);
   });
 
+  it("parameterizes initial run state and Cantillon/shock cadence via ScenarioConfig", () => {
+    expect(SCENARIO_CONFIGS["mvp-first-cut-8y"].term1MaxTurns).toBe(32);
+    expect(getScenarioConfig("fiat-trap-4y").cantillonLagTurns).toBe(2);
+
+    let run = createInitialRunState("run-ft4", "fiat-trap-4y", () => 0);
+    expect(run.scenarioId).toBe("fiat-trap-4y");
+    expect(run.phase).toBe("TERM_1");
+    expect(run.maxTurns).toBe(16);
+    expect(run.shocks.nextShockTurn).toBe(2);
+
+    run.flags.goldStandardActive = false;
+    run = resolveTurn(run, baseDecision({ moneyPrinted: 200 }));
+    expect(run.cantillonQueue).toEqual([{ dueTurn: 3, moneyAdded: 200 }]);
+
+    run.turn = 2;
+    const next = determineNextEventKind(run, () => 0.99);
+    expect(next).toEqual({ kind: "shock", nextShockTurn: 5 });
+  });
+
   it("blocks money printing while gold standard is active and gold <= moneySupply", () => {
-    const run = createInitialRunState("run-1", () => 0);
+    const run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     expect(getMaxMoneyPrint(run.vars, run.flags)).toBe(0);
 
     run.vars.goldReserves = 1200;
@@ -55,7 +79,7 @@ describe("Economic Engine", () => {
   });
 
   it("allows suspending the gold standard even when emergency levers are locked", () => {
-    let run = createInitialRunState("run-1", () => 0);
+    let run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     expect(areEmergencyLeversUnlocked(run.vars, 0)).toBe(false);
     expect(run.flags.goldStandardActive).toBe(true);
 
@@ -73,7 +97,7 @@ describe("Economic Engine", () => {
   });
 
   it("models the 3-turn Cantillon delay: approval boost now, inflation spike 3 turns later", () => {
-    let run = createInitialRunState("run-1", () => 0);
+    let run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     run.flags.goldStandardActive = false;
     run.vars.treasuryCash = 20; // unlock emergency levers if needed
 
@@ -101,7 +125,7 @@ describe("Economic Engine", () => {
   });
 
   it("represses visible inflation during price controls and explodes black market afterward", () => {
-    let run = createInitialRunState("run-1", () => 0);
+    let run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     run.flags.goldStandardActive = false;
     run.vars.moneySupply = 1500; // backingRatio = 1000/1500 = 0.667 -> rawInflation ~ 0.05
     run.vars.treasuryCash = 20; // unlocks emergency levers
@@ -126,7 +150,7 @@ describe("Economic Engine", () => {
   });
 
   it("triggers hyperinflation collapse when visibleInflation > 0.50", () => {
-    let run = createInitialRunState("run-1", () => 0);
+    let run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     run.flags.goldStandardActive = false;
     run.vars.moneySupply = 1500;
     run.cantillonQueue = [{ dueTurn: 1, moneyAdded: 500 }];
@@ -137,27 +161,27 @@ describe("Economic Engine", () => {
   });
 
   it("triggers capital destruction when realCapital < 20", () => {
-    let run = createInitialRunState("run-1", () => 0);
+    let run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     run.vars.realCapital = 15;
     run = resolveTurn(run, baseDecision());
     expect(run.status).toBe("ECONOMIC_COLLAPSE_CAPITAL");
   });
 
   it("triggers political coup when approval < 15", () => {
-    let run = createInitialRunState("run-1", () => 0);
+    let run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     run.vars.approval = 10;
     run = resolveTurn(run, baseDecision());
     expect(run.status).toBe("POLITICAL_COUP");
   });
 
   it("checks election defeat at Turn 16 and Turn 32 if approval < 50", () => {
-    let run = createInitialRunState("run-1", () => 0);
+    let run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     run.turn = 16;
     run.vars.approval = 40;
     run = resolveTurn(run, baseDecision());
     expect(run.status).toBe("ELECTION_LOST");
 
-    let winRun = createInitialRunState("run-2", () => 0);
+    let winRun = createInitialRunState("run-2", "mvp-first-cut-8y", () => 0);
     winRun.turn = 32;
     winRun.vars.approval = 70;
     winRun = resolveTurn(winRun, baseDecision());
@@ -194,14 +218,14 @@ describe("Economic Engine", () => {
   });
 
   it("unlocks emergency levers when treasuryCash < 50 or inflation > 0.15", () => {
-    const run = createInitialRunState("run-1", () => 0);
+    const run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     expect(areEmergencyLeversUnlocked(run.vars, 0)).toBe(false);
     expect(areEmergencyLeversUnlocked({ ...run.vars, treasuryCash: 49 }, 0)).toBe(true);
     expect(areEmergencyLeversUnlocked(run.vars, 0.16)).toBe(true);
   });
 
   it("selects state-driven crises before shocks or routine events", () => {
-    const run = createInitialRunState("run-1", () => 0);
+    const run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     expect(determineNextEventKind(run, () => 0).kind).toBe("routine");
 
     run.turn = 4;
@@ -221,7 +245,7 @@ describe("Economic Engine", () => {
   });
 
   it("classifies regimes and formats turn calendar", () => {
-    const run = createInitialRunState("run-1", () => 0);
+    const run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     expect(classifyRegime(run)).toBe("gold_calm");
 
     run.turn = 14;

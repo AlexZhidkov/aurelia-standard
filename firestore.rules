@@ -7,12 +7,16 @@ service cloud.firestore {
     // Assumed Data Model
     // ===============================================================
     //
-    // Collection: content_events/{eventId}
-    //   - Pre-generated Shocks, Crises, and Cabinet Policy Cards.
+    // Collection: scenarios/{scenarioId}
+    //   - Scenario definitions and metadata.
     //   - Seeded via Admin SDK only; read-only for authenticated clients.
     //
-    // Collection: content_briefings/{briefingId}
-    //   - Pre-generated Inauguration and Regime-tagged Briefings.
+    // Collection: scenarios/{scenarioId}/events/{eventId}
+    //   - Pre-generated Shocks, Crises, and Cabinet Policy Cards per scenario.
+    //   - Seeded via Admin SDK only; read-only for authenticated clients.
+    //
+    // Collection: scenarios/{scenarioId}/briefings/{briefingId}
+    //   - Pre-generated Inauguration and Regime-tagged Briefings per scenario.
     //   - Seeded via Admin SDK only; read-only for authenticated clients.
     //
     // Collection: content_concepts/{conceptId}
@@ -23,11 +27,13 @@ service cloud.firestore {
     //   Document ID: runId (must match data.id)
     //   Required fields:
     //     - id: string (1..128 chars, immutable, must equal runId)
+    //     - scenarioId: string ('mvp-first-cut-8y' | 'fiat-trap-4y')
+    //     - phase: string ('TERM_1' | 'AUTHORITARIAN_OVERTIME')
     //     - turn: int (1..33)
-    //     - maxTurns: int (must equal 32)
+    //     - maxTurns: int (16 | 32)
     //     - status: string ('ACTIVE' | 'WON' | 'ECONOMIC_COLLAPSE_INFLATION' |
     //                       'ECONOMIC_COLLAPSE_CAPITAL' | 'POLITICAL_COUP' |
-    //                       'ELECTION_LOST')
+    //                       'ELECTION_LOST' | 'REGIME_COLLAPSE')
     //     - vars: map (max 50 keys)
     //     - flags: map (max 50 keys)
     //     - cantillonQueue: list (max 100 items)
@@ -96,13 +102,16 @@ service cloud.firestore {
                'ECONOMIC_COLLAPSE_INFLATION',
                'ECONOMIC_COLLAPSE_CAPITAL',
                'POLITICAL_COUP',
-               'ELECTION_LOST'
+               'ELECTION_LOST',
+               'REGIME_COLLAPSE'
              ];
     }
 
     function isValidGameRun(data, runId) {
       let requiredFields = [
         'id',
+        'scenarioId',
+        'phase',
         'turn',
         'maxTurns',
         'status',
@@ -116,6 +125,8 @@ service cloud.firestore {
       ];
       let allowedFields = [
         'id',
+        'scenarioId',
+        'phase',
         'turn',
         'maxTurns',
         'status',
@@ -141,11 +152,15 @@ service cloud.firestore {
              data.id.size() > 0 &&
              data.id.size() <= 128 &&
              data.id == runId &&
+             data.scenarioId is string &&
+             data.scenarioId in ['mvp-first-cut-8y', 'fiat-trap-4y'] &&
+             data.phase is string &&
+             data.phase in ['TERM_1', 'AUTHORITARIAN_OVERTIME'] &&
              data.turn is int &&
              data.turn >= 1 &&
              data.turn <= 33 &&
              data.maxTurns is int &&
-             data.maxTurns == 32 &&
+             data.maxTurns in [16, 32] &&
              isValidRunStatus(data.status) &&
              data.vars is map &&
              data.vars.keys().size() <= 50 &&
@@ -181,12 +196,17 @@ service cloud.firestore {
     // Shared Read-Only Game Content Collections
     // ===============================================================
 
-    match /content_events/{eventId} {
+    match /scenarios/{scenarioId} {
       allow read: if isAuthenticated();
       allow write: if false;
     }
 
-    match /content_briefings/{briefingId} {
+    match /scenarios/{scenarioId}/events/{eventId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /scenarios/{scenarioId}/briefings/{briefingId} {
       allow read: if isAuthenticated();
       allow write: if false;
     }
