@@ -32,9 +32,25 @@ _Avoid_: emergency event
 A routine governance dilemma presented on Turns when no Shock or Crisis fires.
 _Avoid_: normal event, quest
 
-**Emergency Lever**:
-One of the three "Kick the Can" interventions unlocked during fiscal or inflation distress (*Suspend Gold Convertibility*, *International Bank Loan*, or *Enact Price Controls*).
-_Avoid_: cheat, bailout
+**Policy Lever**:
+A standing fiscal or monetary instrument (*Tax Rate*, *Quantitative Easing*, *International Bank Loan*, or *Anti-Price-Gouging Act*) used to fund obligations or manage economic pressure each Turn.
+_Avoid_: Emergency Lever, cheat, bailout
+
+**Treasury**:
+The Republic's liquid cash reserve used to fund fixed upkeep, debt interest, and policy commitments each Turn.
+_Avoid_: cash, coffers, funds, bank account
+
+**Approval Rating**:
+The visible measure of public political support for the administration that governs electoral survival and coup risk, unless masked by state propaganda under Press Censorship.
+_Avoid_: popularity, morale, support score
+
+**Nominal GDP**:
+The visible headline measure of economic output expressed in current money terms, which rises with inflation and monetary stimulus even while underlying real capital erodes.
+_Avoid_: GDP, economic output, real output
+
+**Money Supply**:
+The visible total stock of currency in circulation across the Republic, expanded whenever Quantitative Easing is used to finance spending.
+_Avoid_: currency stock, liquidity, monetary base
 
 **Regime**:
 A discrete qualitative classification of hidden economic conditions used to select matching Briefings.
