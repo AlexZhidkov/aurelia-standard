@@ -477,6 +477,20 @@ body {
   transform: rotate(-3deg);
 }
 
+.event-badge.honorable {
+  background: #244a32;
+  color: #f6f1e4;
+}
+
+.outcome-banner.verdict-honorable {
+  border-bottom-color: #244a32;
+}
+
+.grade-stamp.verdict-honorable {
+  color: #244a32;
+  border-color: #244a32;
+}
+
 .chart-wrap {
   background: var(--paper);
   border: 1px solid var(--rule);

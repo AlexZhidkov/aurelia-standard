@@ -16,7 +16,7 @@ import { createInitialRunState } from "./engine.ts";
 import { getDb } from "./firebase.ts";
 import type { GameRun, ScenarioId } from "./types.ts";
 
-export const ACTIVE_SCENARIO_ID: ScenarioId = "mvp-first-cut-8y";
+export const ACTIVE_SCENARIO_ID: ScenarioId = "fiat-trap-4y";
 
 export async function loadLatestRun(
   uid: string,

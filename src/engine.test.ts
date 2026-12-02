@@ -67,6 +67,79 @@ describe("Economic Engine", () => {
     expect(next).toEqual({ kind: "shock", nextShockTurn: 5 });
   });
 
+  it("defaults createInitialRunState to fiat-trap-4y Term 1", () => {
+    const run = createInitialRunState("run-default", undefined, () => 0);
+    expect(run.scenarioId).toBe("fiat-trap-4y");
+    expect(run.phase).toBe("TERM_1");
+    expect(run.maxTurns).toBe(16);
+  });
+
+  it("finishes optimal pure sound-money 16-turn fiat-trap-4y run in Honorable Defeat (ELECTION_LOST, Grade S/A)", () => {
+    let run = createInitialRunState("sim-sound", "fiat-trap-4y", () => 0);
+    for (let t = 1; t <= 16; t++) {
+      expect(run.status).toBe("ACTIVE");
+      expect(run.turn).toBe(t);
+      run = resolveTurn(run, baseDecision({ taxRate: 15, moneyPrinted: 0 }));
+    }
+
+    expect(run.status).toBe("ELECTION_LOST");
+    expect(run.endReason).toBe("ELECTION_LOST");
+    expect(run.flags.goldStandardActive).toBe(true);
+    expect(run.vars.moneySupply).toBe(1000);
+    expect(run.vars.approval).toBeGreaterThan(15);
+    expect(run.vars.approval).toBeLessThan(50);
+    expect(run.vars.realCapital).toBeGreaterThan(120);
+    expect(["S", "A"]).toContain(run.finalGrade);
+  });
+
+  it("collapses reckless money-printing fiat-trap-4y run in Term 1 before Turn 16", () => {
+    let run = createInitialRunState("sim-print", "fiat-trap-4y", () => 0);
+    for (let t = 1; t <= 15; t++) {
+      if (run.status !== "ACTIVE") break;
+      run = resolveTurn(
+        run,
+        baseDecision({
+          taxRate: 15,
+          moneyPrinted: 500,
+          emergencyActions: t === 1 ? { suspendGold: true } : {},
+        }),
+      );
+    }
+
+    expect(run.turn).toBeLessThan(16);
+    expect(["ECONOMIC_COLLAPSE_INFLATION", "ECONOMIC_COLLAPSE_CAPITAL"]).toContain(run.status);
+  });
+
+  it("erodes realCapital faster in fiat-trap-4y than mvp-first-cut-8y under high timePreference", () => {
+    const fiatRun = createInitialRunState("cmp-ft4", "fiat-trap-4y", () => 0);
+    fiatRun.flags.goldStandardActive = false;
+    fiatRun.vars.timePreference = 70;
+
+    const mvpRun = createInitialRunState("cmp-mvp", "mvp-first-cut-8y", () => 0);
+    mvpRun.flags.goldStandardActive = false;
+    mvpRun.vars.timePreference = 70;
+
+    const nextFiat = resolveTurn(fiatRun, baseDecision());
+    const nextMvp = resolveTurn(mvpRun, baseDecision());
+
+    expect(nextFiat.vars.realCapital).toBeLessThan(nextMvp.vars.realCapital);
+  });
+
+  it("formats 4-year election calendar for Turn 1 and Turn 16", () => {
+    expect(formatTurnCalendar(1, 16)).toEqual({
+      year: 1,
+      quarter: 1,
+      quartersToElection: 15,
+      electionNumber: 1,
+    });
+    expect(formatTurnCalendar(16, 16)).toEqual({
+      year: 4,
+      quarter: 4,
+      quartersToElection: 0,
+      electionNumber: 1,
+    });
+  });
+
   it("blocks money printing while gold standard is active and gold <= moneySupply", () => {
     const run = createInitialRunState("run-1", "mvp-first-cut-8y", () => 0);
     expect(getMaxMoneyPrint(run.vars, run.flags)).toBe(0);

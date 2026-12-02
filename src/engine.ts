@@ -48,7 +48,7 @@ export const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
     rawInflationPrintMultiplier: 2.2,
     rawInflationBackingPenalty: 0.2,
     timePreferenceInflationScale: 50,
-    capitalGrowthFactor: 0.15,
+    capitalGrowthFactor: 0.18,
     approvalInflationScale: 70,
     approvalGrowthBonus: 0,
     approvalBaseDrift: -1.5,
@@ -72,7 +72,7 @@ export function clamp(value: number, min: number, max: number): number {
 
 export function createInitialRunState(
   id: string,
-  scenarioId: ScenarioId = "mvp-first-cut-8y",
+  scenarioId: ScenarioId = "fiat-trap-4y",
   rng: () => number = Math.random,
   now: number = Date.now(),
 ): GameRun {

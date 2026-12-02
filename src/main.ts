@@ -15,13 +15,13 @@ import {
   resolveTurn,
 } from "./engine.ts";
 import { ensureSignedIn, hasFirebaseConfig } from "./firebase.ts";
+import { describePostMortemVerdict, formatElectionCountdown } from "./postMortem.ts";
 import { renderPostMortemChartSvg } from "./postMortemChart.ts";
 import { createNewRun, loadLatestRun, saveRun } from "./runRepository.ts";
 import type {
   ConceptExplanation,
   ConceptTag,
   GameRun,
-  GameStatus,
   PolicyChoice,
 } from "./types.ts";
 
@@ -75,43 +75,6 @@ function formatParagraphs(text: string): string {
     .filter(Boolean)
     .map((p) => `<p>${escapeHtml(p)}</p>`)
     .join("");
-}
-
-function describeEndReason(status: GameStatus): { title: string; detail: string } {
-  switch (status) {
-    case "WON":
-      return {
-        title: "Full Term Completed",
-        detail: "You governed the Republic of Aurelia through all 32 quarters (8 years).",
-      };
-    case "ECONOMIC_COLLAPSE_INFLATION":
-      return {
-        title: "Hyperinflation Collapse",
-        detail: "Street prices spiraled beyond 50% quarterly inflation, destroying the currency.",
-      };
-    case "ECONOMIC_COLLAPSE_CAPITAL":
-      return {
-        title: "Capital Destruction",
-        detail: "Productive factories, farms, and tools eroded below sustainable levels.",
-      };
-    case "POLITICAL_COUP":
-      return {
-        title: "Cabinet Overthrown",
-        detail: "Public approval collapsed below 15%, triggering riots and a military coup.",
-      };
-    case "ELECTION_LOST":
-      return {
-        title: "Election Defeat",
-        detail: "Voters rejected your administration at the ballot box with approval below 50%.",
-      };
-    case "REGIME_COLLAPSE":
-      return {
-        title: "Regime Collapse",
-        detail: "Emergency rule collapsed under runaway inflation and institutional breakdown.",
-      };
-    default:
-      return { title: "Term Ended", detail: "" };
-  }
 }
 
 function resetDecisionControls(run: GameRun): void {
@@ -268,7 +231,7 @@ async function handleRestart(): Promise<void> {
 }
 
 function renderPostMortem(run: GameRun): string {
-  const outcome = describeEndReason(run.status);
+  const outcome = describePostMortemVerdict(run);
   const finalEntry = run.history[run.history.length - 1];
   const chartSvg = renderPostMortemChartSvg(run.history);
 
@@ -297,11 +260,13 @@ function renderPostMortem(run: GameRun): string {
     })
     .join("");
 
+  const badgeClass = outcome.tone === "honorable" ? "honorable" : "crisis";
+
   return `
     <section class="postmortem">
-      <div class="outcome-banner">
+      <div class="outcome-banner verdict-${outcome.tone}">
         <div>
-          <span class="event-badge crisis">The Austrian Post-Mortem</span>
+          <span class="event-badge ${badgeClass}">${escapeHtml(outcome.badge)}</span>
           <h2 class="event-title">${escapeHtml(outcome.title)}</h2>
           <p class="event-desc">${escapeHtml(outcome.detail)}</p>
           <p class="memo-body">
@@ -311,7 +276,7 @@ function renderPostMortem(run: GameRun): string {
             Score: <strong>${run.finalScore ?? 0}</strong>
           </p>
         </div>
-        <div class="grade-stamp" aria-label="Society Grade">${escapeHtml(run.finalGrade ?? "F")}</div>
+        <div class="grade-stamp verdict-${outcome.tone}" aria-label="Society Grade">${escapeHtml(run.finalGrade ?? "F")}</div>
       </div>
 
       <div class="chart-wrap">
@@ -542,11 +507,7 @@ function render(): void {
         <div class="masthead-meta">
           <span class="meta-pill">Year ${cal.year}, Q${cal.quarter} — Turn ${state.run.turn}/${state.run.maxTurns}</span>
           <span class="meta-pill ${electionSoon ? "election-soon" : ""}">
-            ${
-              cal.quartersToElection === 0
-                ? `Election #${cal.electionNumber} This Turn`
-                : `${cal.quartersToElection} Turns to Election #${cal.electionNumber}`
-            }
+            ${escapeHtml(formatElectionCountdown(state.run.turn, state.run.maxTurns))}
           </span>
           <button class="btn" id="restart-btn" ${state.submitting ? "disabled" : ""}>Restart</button>
         </div>

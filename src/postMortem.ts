@@ -1,0 +1,128 @@
+import { formatTurnCalendar } from "./engine.ts";
+import type { GameRun, GameStatus } from "./types.ts";
+
+export type PostMortemTone = "honorable" | "collapse" | "victory" | "neutral";
+
+export interface PostMortemVerdict {
+  badge: string;
+  title: string;
+  detail: string;
+  tone: PostMortemTone;
+}
+
+function describeLegacyVerdict(status: GameStatus): PostMortemVerdict {
+  const badge = "The Austrian Post-Mortem";
+  switch (status) {
+    case "WON":
+      return {
+        badge,
+        title: "Full Term Completed",
+        detail: "You governed the Republic of Aurelia through all 32 quarters (8 years).",
+        tone: "victory",
+      };
+    case "ECONOMIC_COLLAPSE_INFLATION":
+      return {
+        badge,
+        title: "Hyperinflation Collapse",
+        detail: "Street prices spiraled beyond 50% quarterly inflation, destroying the currency.",
+        tone: "collapse",
+      };
+    case "ECONOMIC_COLLAPSE_CAPITAL":
+      return {
+        badge,
+        title: "Capital Destruction",
+        detail: "Productive factories, farms, and tools eroded below sustainable levels.",
+        tone: "collapse",
+      };
+    case "POLITICAL_COUP":
+      return {
+        badge,
+        title: "Cabinet Overthrown",
+        detail: "Public approval collapsed below 15%, triggering riots and a military coup.",
+        tone: "collapse",
+      };
+    case "ELECTION_LOST":
+      return {
+        badge,
+        title: "Election Defeat",
+        detail: "Voters rejected your administration at the ballot box with approval below 50%.",
+        tone: "neutral",
+      };
+    case "REGIME_COLLAPSE":
+      return {
+        badge,
+        title: "Regime Collapse",
+        detail: "Emergency rule collapsed under runaway inflation and institutional breakdown.",
+        tone: "collapse",
+      };
+    default:
+      return { badge, title: "Term Ended", detail: "", tone: "neutral" };
+  }
+}
+
+export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
+  if (run.scenarioId !== "fiat-trap-4y") {
+    return describeLegacyVerdict(run.status);
+  }
+
+  if (run.status === "ELECTION_LOST") {
+    const soundMoneyIntact =
+      run.turn === 16 &&
+      run.flags.goldStandardActive &&
+      run.vars.moneySupply <= 1050 &&
+      (run.finalGrade === "S" || run.finalGrade === "A");
+    if (soundMoneyIntact) {
+      return {
+        badge: "Honorable Defeat",
+        title: "You Saved the Republic's Sound Money",
+        detail: `Voters rejected austerity at the Year 4 ballot box, yet your defense of the gold standard and real capital preserved Aurelia's prosperity (Society Grade ${run.finalGrade}).`,
+        tone: "honorable",
+      };
+    }
+
+    return {
+      badge: "Term 1 Defeat",
+      title: "Election Defeat",
+      detail: "Voters rejected your administration at the Year 4 ballot box with approval below 50%.",
+      tone: "neutral",
+    };
+  }
+
+  if (run.phase === "TERM_1") {
+    switch (run.status) {
+      case "ECONOMIC_COLLAPSE_INFLATION":
+        return {
+          badge: "Term 1 Collapse",
+          title: "First-Term Hyperinflation Collapse",
+          detail: "Unchecked monetary expansion overwhelmed the 2-quarter Cantillon lag, shattering prices before the Year 4 election.",
+          tone: "collapse",
+        };
+      case "ECONOMIC_COLLAPSE_CAPITAL":
+        return {
+          badge: "Term 1 Collapse",
+          title: "First-Term Capital Destruction",
+          detail: "Rising time preference and market distortions hollowed out productive factories and farms before Term 1 could finish.",
+          tone: "collapse",
+        };
+      case "POLITICAL_COUP":
+        return {
+          badge: "Term 1 Collapse",
+          title: "First-Term Cabinet Overthrown",
+          detail: "Public approval plunged below 15% under economic distress, triggering riots and a military coup before the Year 4 election.",
+          tone: "collapse",
+        };
+    }
+  }
+
+  return describeLegacyVerdict(run.status);
+}
+
+export function formatElectionCountdown(turn: number, maxTurns: number): string {
+  const cal = formatTurnCalendar(turn, maxTurns);
+  const label = maxTurns <= 16 ? "Year 4 Election" : `Election #${cal.electionNumber}`;
+  if (cal.quartersToElection === 0) {
+    return `${label} This Turn`;
+  }
+  const unit = cal.quartersToElection === 1 ? "Turn" : "Turns";
+  return `${cal.quartersToElection} ${unit} to ${label}`;
+}
