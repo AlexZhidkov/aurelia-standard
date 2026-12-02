@@ -126,4 +126,41 @@ describe("renderActiveDesk", () => {
       expect(html).toContain("Boosts economic capacity");
     }
   });
+
+  it("renders Status Strip above tabs and desk on both Briefing and Decision tabs without live-previewing pending controls", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+
+    const briefingsHtml = renderActiveDesk(run, makeControls(run, { mobileTab: "briefings" }));
+    const decisionsHtml = renderActiveDesk(run, makeControls(run, { mobileTab: "decisions" }));
+
+    for (const html of [briefingsHtml, decisionsHtml]) {
+      const stripIdx = html.indexOf('class="status-strip"');
+      const tabsIdx = html.indexOf('class="mobile-tabs"');
+      const gridIdx = html.indexOf('class="desk-grid"');
+      expect(stripIdx).toBeGreaterThan(-1);
+      expect(tabsIdx).toBeGreaterThan(stripIdx);
+      expect(gridIdx).toBeGreaterThan(tabsIdx);
+      expect(html).toContain('data-metric="treasury"');
+      expect(html).toContain('data-metric="approval"');
+      expect(html).toContain('data-metric="money-supply"');
+    }
+
+    const pendingControlsHtml = renderActiveDesk(
+      run,
+      makeControls(run, {
+        selectedChoiceId: "c-spend",
+        taxRate: 55,
+        moneyPrinted: 300,
+        suspendGold: true,
+        takeForeignLoan: true,
+        enactPriceControls: true,
+      }),
+    );
+
+    const extractStrip = (html: string) =>
+      html.slice(html.indexOf('<section class="status-strip"'), html.indexOf("</section>") + 10);
+
+    expect(extractStrip(pendingControlsHtml)).toBe(extractStrip(decisionsHtml));
+    expect(extractStrip(pendingControlsHtml)).not.toMatch(/gold|bullion|backing/i);
+  });
 });

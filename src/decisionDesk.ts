@@ -3,7 +3,10 @@ import {
   formatChoiceTreasuryDelta,
   getMaxMoneyPrint,
 } from "./engine.ts";
+import { escapeHtml, renderStatusStrip } from "./statusStrip.ts";
 import type { GameRun } from "./types.ts";
+
+export { escapeHtml };
 
 export interface DecisionDeskControls {
   mobileTab: "briefings" | "decisions";
@@ -16,15 +19,6 @@ export interface DecisionDeskControls {
   enactPriceControls: boolean;
   submitting: boolean;
   error: string | null;
-}
-
-export function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 function formatParagraphs(text: string): string {
@@ -109,6 +103,7 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
   const decisionsHidden = controls.mobileTab !== "decisions" ? "mobile-hidden" : "";
 
   return `
+    ${renderStatusStrip(run)}
     <div class="mobile-tabs">
       <button class="tab-btn ${controls.mobileTab === "briefings" ? "active" : ""}" data-tab="briefings">Briefing Desk</button>
       <button class="tab-btn ${controls.mobileTab === "decisions" ? "active" : ""}" data-tab="decisions">Decision Desk</button>
