@@ -7,7 +7,7 @@ import {
   query,
   setDoc,
   where,
-} from "firebase/firestore";
+} from "firebase/firestore/lite";
 import {
   fetchEventForTurn,
   fetchInaugurationBriefing,

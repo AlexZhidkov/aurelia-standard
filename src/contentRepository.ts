@@ -5,7 +5,7 @@ import {
   getDocs,
   query,
   where,
-} from "firebase/firestore";
+} from "firebase/firestore/lite";
 import { getDb } from "./firebase.ts";
 import type {
   BriefingBundle,
