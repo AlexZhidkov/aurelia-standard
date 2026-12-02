@@ -9,7 +9,8 @@ export type GameStatus =
   | "ECONOMIC_COLLAPSE_CAPITAL"
   | "POLITICAL_COUP"
   | "ELECTION_LOST"
-  | "REGIME_COLLAPSE";
+  | "REGIME_COLLAPSE"
+  | "SOVEREIGN_DEFAULT";
 
 export interface ScenarioConfig {
   id: ScenarioId;

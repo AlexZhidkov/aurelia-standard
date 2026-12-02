@@ -55,6 +55,14 @@ function describeLegacyVerdict(status: GameStatus): PostMortemVerdict {
         detail: "Emergency rule collapsed under runaway inflation and institutional breakdown.",
         tone: "collapse",
       };
+    case "SOVEREIGN_DEFAULT":
+      return {
+        badge,
+        title: "Sovereign Default",
+        detail:
+          "Foreign debt service overwhelmed the Treasury, cutting off external credit and leaving the Republic unable to fund its quarterly obligations.",
+        tone: "collapse",
+      };
     default:
       return { badge, title: "Term Ended", detail: "", tone: "neutral" };
   }
@@ -111,6 +119,14 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
           detail: "Public approval plunged below 15% under economic distress, triggering riots and a military coup before the Year 4 election.",
           tone: "collapse",
         };
+      case "SOVEREIGN_DEFAULT":
+        return {
+          badge: "Term 1 Collapse",
+          title: "First-Term Sovereign Default",
+          detail:
+            "Mounting foreign debt interest crossed half of tax revenue, severing external credit and leaving the Treasury mathematically unable to fund the quarter before the Year 4 election.",
+          tone: "collapse",
+        };
     }
   }
 
@@ -139,6 +155,14 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
           title: "Pyrrhic Re-election Overthrown",
           detail:
             "Turn 16 stimulus could not buy lasting legitimacy; second-term hyperinflation, press censorship, and shortages provoked a military coup.",
+          tone: "collapse",
+        };
+      case "SOVEREIGN_DEFAULT":
+        return {
+          badge,
+          title: "Pyrrhic Victory Ended in Sovereign Default",
+          detail:
+            "Buying re-election at Turn 16 piled debt service onto a shrinking real economy until foreign creditors cut off lending and the regime defaulted on its obligations.",
           tone: "collapse",
         };
       case "REGIME_COLLAPSE":

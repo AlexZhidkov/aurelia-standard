@@ -5,18 +5,22 @@ import {
   computeSocietyGrade,
   createInitialRunState,
   determineNextEventKind,
+  evaluateTurnFundability,
+  ForeignLoanUnavailableError,
   formatChoiceSummary,
   formatChoiceTreasuryDelta,
   formatTurnCalendar,
   getMaxMoneyPrint,
   getScenarioConfig,
   InsufficientTreasuryError,
+  isForeignLoanAvailable,
   MILD_APPROVAL_LOSS_LABELS,
   projectQuarterlyBudget,
+  resolveSovereignDefault,
   resolveTurn,
   SCENARIO_CONFIGS,
 } from "./engine.ts";
-import type { TurnDecisionInput } from "./types.ts";
+import type { PolicyChoice, TurnDecisionInput } from "./types.ts";
 
 function baseDecision(overrides: Partial<TurnDecisionInput> = {}): TurnDecisionInput {
   return {
@@ -605,6 +609,7 @@ describe("projectQuarterlyBudget", () => {
       policyDelta: -200,
       quantitativeEasing: 0,
       internationalBankLoan: 0,
+      foreignLoanAvailable: true,
       projectedEndOfTurnTreasury: -62,
       shortfall: 62,
       isFunded: false,
@@ -629,6 +634,7 @@ describe("projectQuarterlyBudget", () => {
       policyDelta: -200,
       quantitativeEasing: 200,
       internationalBankLoan: 300,
+      foreignLoanAvailable: true,
       projectedEndOfTurnTreasury: 438,
       shortfall: 0,
       isFunded: true,
@@ -777,5 +783,149 @@ describe("Nominal GDP indicator", () => {
     expect(latest.nominalGdp).toBe(run.vars.nominalGdp);
     // Tax revenue remains in calibrated real units: (realCapital before turn 4 growth * 15) / 10
     expect(latest.taxRevenue).toBeCloseTo((run.history[run.history.length - 2].realCapital * 15) / 10, 6);
+  });
+});
+
+describe("Foreign creditor credit limit & Sovereign Default", () => {
+  it("allows International Bank Loan when debtInterest < 50% of projectedTaxRevenue or debtInterest is 0", () => {
+    expect(isForeignLoanAvailable(0, 0)).toBe(true);
+    expect(isForeignLoanAvailable(74, 150)).toBe(true);
+    expect(isForeignLoanAvailable(75, 150)).toBe(false);
+    expect(isForeignLoanAvailable(76, 150)).toBe(false);
+
+    const run = createInitialRunState("loan-ok", "fiat-trap-4y", () => 0);
+    run.vars.foreignDebt = 1850; // 4% = 74 < 75 (50% of 150)
+    const budget = projectQuarterlyBudget(run, {
+      taxRate: 15,
+      moneyPrinted: 0,
+      takeForeignLoan: true,
+    });
+    expect(budget.debtInterest).toBe(74);
+    expect(budget.projectedTaxRevenue).toBe(150);
+    expect(budget.foreignLoanAvailable).toBe(true);
+    expect(budget.internationalBankLoan).toBe(300);
+
+    const next = resolveTurn(
+      run,
+      baseDecision({ taxRate: 15, emergencyActions: { takeForeignLoan: true } }),
+    );
+    expect(next.vars.foreignDebt).toBe(2150);
+  });
+
+  it("cuts off International Bank Loan at >= 50% debt interest-to-tax ratio and restores it if tax rate is raised", () => {
+    const run = createInitialRunState("loan-cutoff", "fiat-trap-4y", () => 0);
+    run.vars.foreignDebt = 1875; // 4% = 75 === 50% of 150
+
+    const cutoffBudget = projectQuarterlyBudget(run, {
+      taxRate: 15,
+      moneyPrinted: 0,
+      takeForeignLoan: true,
+    });
+    expect(cutoffBudget.debtInterest).toBe(75);
+    expect(cutoffBudget.projectedTaxRevenue).toBe(150);
+    expect(cutoffBudget.foreignLoanAvailable).toBe(false);
+    expect(cutoffBudget.internationalBankLoan).toBe(0);
+
+    expect(() =>
+      resolveTurn(
+        run,
+        baseDecision({ taxRate: 15, emergencyActions: { takeForeignLoan: true } }),
+      ),
+    ).toThrowError(ForeignLoanUnavailableError);
+
+    // Raising tax rate to 16% -> tax revenue 160 -> 75 < 80 -> loan restored
+    const restoredBudget = projectQuarterlyBudget(run, {
+      taxRate: 16,
+      moneyPrinted: 0,
+      takeForeignLoan: true,
+    });
+    expect(restoredBudget.foreignLoanAvailable).toBe(true);
+    expect(restoredBudget.internationalBankLoan).toBe(300);
+  });
+
+  it("detects fundable vs unfundable Turns across all choices, max 60% tax, QE, and eligible loans", () => {
+    const choices: PolicyChoice[] = [
+      {
+        id: "c-expensive",
+        label: "Expensive",
+        summary: "",
+        deltas: { treasuryCash: -200 },
+      },
+      {
+        id: "c-real-cap-boost",
+        label: "Boost Capital",
+        summary: "",
+        deltas: { treasuryCash: -50, realCapital: 20 },
+      },
+    ];
+
+    const fundableRun = createInitialRunState("fundable-check", "fiat-trap-4y", () => 0);
+    fundableRun.vars.treasuryCash = 0;
+    fundableRun.vars.realCapital = 30;
+    fundableRun.vars.foreignDebt = 15000; // 4% = 600 interest; max tax on 50 cap = 300 -> loan blocked
+    // Best choice c-real-cap-boost: cap 50 -> 60% tax = 300 + 500 QE - 120 upkeep - 600 interest - 50 = +30 (fundable!)
+    fundableRun.currentEvent = {
+      id: "evt-test",
+      kind: "routine",
+      title: "Test",
+      description: "Test",
+      choices,
+    };
+
+    const fundableResult = evaluateTurnFundability(fundableRun);
+    expect(fundableResult.isFundable).toBe(true);
+    expect(fundableResult.bestChoiceId).toBe("c-real-cap-boost");
+    expect(fundableResult.bestPossibleTreasury).toBe(30);
+
+    // Now increase foreignDebt so even max tax + 500 QE + best choice is < 0
+    const unfundableRun = createInitialRunState("unfundable-check", "fiat-trap-4y", () => 0);
+    unfundableRun.vars.treasuryCash = 0;
+    unfundableRun.vars.realCapital = 30;
+    unfundableRun.vars.foreignDebt = 16000; // 4% = 640 interest -> best = 300 + 500 - 120 - 640 - 50 = -10
+    unfundableRun.currentEvent = fundableRun.currentEvent;
+
+    const unfundableResult = evaluateTurnFundability(unfundableRun);
+    expect(unfundableResult.isFundable).toBe(false);
+    expect(unfundableResult.bestChoiceId).toBe("c-real-cap-boost");
+    expect(unfundableResult.bestPossibleTreasury).toBe(-10);
+  });
+
+  it("resolves unfundable Runs into SOVEREIGN_DEFAULT across both Scenarios and phases, and rejects fundable Runs", () => {
+    const fundable = createInitialRunState("still-fundable", "fiat-trap-4y", () => 0);
+    expect(() => resolveSovereignDefault(fundable)).toThrow(/fundable/i);
+
+    for (const scenarioId of ["fiat-trap-4y", "mvp-first-cut-8y"] as const) {
+      for (const phase of ["TERM_1", "AUTHORITARIAN_OVERTIME"] as const) {
+        const run = createInitialRunState(`default-${scenarioId}-${phase}`, scenarioId, () => 0);
+        run.phase = phase;
+        run.turn = phase === "AUTHORITARIAN_OVERTIME" ? 20 : 8;
+        run.vars.treasuryCash = 0;
+        run.vars.realCapital = 30;
+        run.vars.foreignDebt = 20000; // 4% = 800 interest; max tax 180 + 500 QE - 120 - 800 = -240
+        run.currentEvent = {
+          id: "evt-default",
+          kind: "crisis",
+          crisisType: "DEBT_SQUEEZE",
+          title: "Debt Squeeze",
+          description: "Creditors demand payment.",
+          choices: [
+            { id: "c1", label: "Hold", summary: "", deltas: {} },
+          ],
+        };
+
+        const ended = resolveSovereignDefault(run, 123456);
+        expect(ended.status).toBe("SOVEREIGN_DEFAULT");
+        expect(ended.endReason).toBe("SOVEREIGN_DEFAULT");
+        expect(ended.turn).toBe(run.turn);
+        expect(ended.finalScore).not.toBeNull();
+        expect(ended.finalGrade).not.toBeNull();
+        expect(ended.updatedAt).toBe(123456);
+
+        const lastEntry = ended.history[ended.history.length - 1];
+        expect(lastEntry.decisionTitle).toBe("Sovereign Default");
+        expect(lastEntry.conceptTags).toContain("DEBT_SLAVERY");
+        expect(lastEntry.conceptTags).toContain("SOUND_MONEY");
+      }
+    }
   });
 });

@@ -253,4 +253,47 @@ describe("renderActiveDesk", () => {
     expect(qeHtml).not.toContain('role="alert"');
     expect(qeHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
   });
+
+  it("disables International Bank Loan with credit-cutoff reason when debt interest >= 50% of tax revenue and re-enables when tax rate rises", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+    run.vars.treasuryCash = 0;
+    run.vars.realCapital = 100;
+    run.vars.foreignDebt = 1875; // 4% = 75 interest === 50% of 150 tax at 15%
+
+    const cutoffHtml = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-spend", taxRate: 15, takeForeignLoan: true }),
+    );
+    expect(cutoffHtml).toMatch(/<input[^>]*id="lever-foreign-loan"[^>]*disabled/);
+    expect(cutoffHtml).not.toMatch(/<input[^>]*id="lever-foreign-loan"[^>]*checked/);
+    expect(cutoffHtml).toContain("Credit Cutoff");
+    expect(cutoffHtml).toContain("50%");
+    expect(cutoffHtml).toContain('role="alert"');
+    expect(cutoffHtml).not.toContain("take an International Bank Loan");
+
+    const restoredHtml = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-spend", taxRate: 16, takeForeignLoan: false }),
+    );
+    expect(restoredHtml).not.toMatch(/<input[^>]*id="lever-foreign-loan"[^>]*disabled/);
+    expect(restoredHtml).not.toContain("Credit Cutoff");
+  });
+
+  it("renders insolvency alert and Declare Sovereign Default button when Turn is mathematically unfundable", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+    run.vars.treasuryCash = 0;
+    run.vars.realCapital = 30;
+    run.vars.foreignDebt = 20000; // 4% = 800 interest; max tax 180 + 500 QE + c-windfall (+10) - 120 - 800 = -230
+
+    const html = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-windfall", taxRate: 60 }),
+    );
+
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Sovereign Default");
+    expect(html).toContain('id="declare-default-btn"');
+    expect(html).toContain("Declare Sovereign Default");
+    expect(html).not.toContain('id="advance-turn-btn"');
+  });
 });

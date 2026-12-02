@@ -4,15 +4,23 @@ import {
   fetchEventForTurn,
   fetchRegimeBriefing,
 } from "./contentRepository.ts";
-import { escapeHtml, renderActiveDesk, renderBudgetLedger } from "./decisionDesk.ts";
+import {
+  escapeHtml,
+  renderActiveDesk,
+  renderBudgetLedger,
+  renderForeignLoanToggle,
+} from "./decisionDesk.ts";
 import {
   classifyRegime,
   determineNextEventKind,
+  evaluateTurnFundability,
+  ForeignLoanUnavailableError,
   formatChoiceSummary,
   formatTurnCalendar,
   InsufficientTreasuryError,
   projectQuarterlyBudget,
   type QuarterlyBudgetProjection,
+  resolveSovereignDefault,
   resolveTurn,
 } from "./engine.ts";
 import { ensureSignedIn, hasFirebaseConfig } from "./firebase.ts";
@@ -110,12 +118,29 @@ function getCurrentBudgetProjection(): QuarterlyBudgetProjection | null {
 }
 
 function syncLiveBudgetDom(): void {
-  const budget = getCurrentBudgetProjection();
+  if (!state.run) return;
+  let budget = getCurrentBudgetProjection();
   if (!budget) return;
+
+  if (!budget.foreignLoanAvailable && state.takeForeignLoan) {
+    state.takeForeignLoan = false;
+    budget = getCurrentBudgetProjection() ?? budget;
+  }
+
+  const fundability = evaluateTurnFundability(state.run);
 
   const slot = document.getElementById("budget-ledger-slot");
   if (slot) {
-    slot.innerHTML = renderBudgetLedger(budget);
+    slot.innerHTML = renderBudgetLedger(budget, fundability);
+  }
+
+  const loanSlot = document.getElementById("foreign-loan-slot");
+  if (loanSlot) {
+    loanSlot.innerHTML = renderForeignLoanToggle(budget, state.takeForeignLoan);
+    document.getElementById("lever-foreign-loan")?.addEventListener("change", (e) => {
+      state.takeForeignLoan = (e.target as HTMLInputElement).checked;
+      syncLiveBudgetDom();
+    });
   }
 
   const advanceBtn = document.getElementById("advance-turn-btn") as HTMLButtonElement | null;
@@ -145,6 +170,13 @@ async function handleAdvanceTurn(): Promise<void> {
     suspendGold: state.suspendGold,
     takeForeignLoan: state.takeForeignLoan,
   });
+  if (state.takeForeignLoan && !budget.foreignLoanAvailable) {
+    state.takeForeignLoan = false;
+    state.error =
+      "International Bank Loan is unavailable while quarterly debt interest is at least 50% of projected tax revenue.";
+    render();
+    return;
+  }
   if (!budget.isFunded) {
     state.error = formatShortfallError(budget.shortfall);
     render();
@@ -238,10 +270,39 @@ async function handleAdvanceTurn(): Promise<void> {
     resetDecisionControls(nextRun);
   } catch (err) {
     console.error("Failed to advance turn:", err);
-    state.error =
-      err instanceof InsufficientTreasuryError
-        ? formatShortfallError(err.shortfall)
-        : "Unable to advance the turn right now. Please try again.";
+    if (err instanceof ForeignLoanUnavailableError) {
+      state.takeForeignLoan = false;
+      state.error = err.message;
+    } else if (err instanceof InsufficientTreasuryError) {
+      state.error = formatShortfallError(err.shortfall);
+    } else {
+      state.error = "Unable to advance the turn right now. Please try again.";
+    }
+  } finally {
+    state.submitting = false;
+    render();
+  }
+}
+
+async function handleDeclareDefault(): Promise<void> {
+  if (!state.run || !state.uid || state.submitting) return;
+  state.submitting = true;
+  state.error = null;
+  render();
+
+  try {
+    const ended = resolveSovereignDefault(state.run);
+    const finishedRun: GameRun = {
+      ...ended,
+      currentEvent: null,
+      currentBriefings: null,
+    };
+    await saveRun(state.uid, finishedRun);
+    state.run = finishedRun;
+    await loadPostMortemConcepts(finishedRun);
+  } catch (err) {
+    console.error("Failed to declare Sovereign Default:", err);
+    state.error = "Unable to record Sovereign Default right now. Please try again.";
   } finally {
     state.submitting = false;
     render();
@@ -363,6 +424,9 @@ function render(): void {
     if (budget && state.moneyPrinted > budget.maxMoneyPrint) {
       state.moneyPrinted = budget.maxMoneyPrint;
     }
+    if (budget && !budget.foreignLoanAvailable && state.takeForeignLoan) {
+      state.takeForeignLoan = false;
+    }
   }
 
   const cal = formatTurnCalendar(state.run.turn, state.run.maxTurns);
@@ -457,6 +521,10 @@ function bindEvents(): void {
 
   document.getElementById("advance-turn-btn")?.addEventListener("click", () => {
     void handleAdvanceTurn();
+  });
+
+  document.getElementById("declare-default-btn")?.addEventListener("click", () => {
+    void handleDeclareDefault();
   });
 }
 

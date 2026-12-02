@@ -1,8 +1,10 @@
 import {
+  evaluateTurnFundability,
   formatChoiceSummary,
   formatChoiceTreasuryDelta,
   projectQuarterlyBudget,
   type QuarterlyBudgetProjection,
+  type TurnFundability,
 } from "./engine.ts";
 import { escapeHtml, renderStatusStrip } from "./statusStrip.ts";
 import type { GameRun } from "./types.ts";
@@ -61,10 +63,34 @@ function renderBudgetRow(
 }
 
 /**
- * Renders the Live Quarterly Budget Ledger showing the full Treasury breakdown
- * and flagging any funding shortfall.
+ * Renders the International Bank Loan toggle, disabling it with a clear credit-cutoff
+ * explanation when quarterly debt interest is at least 50% of projected tax revenue.
  */
-export function renderBudgetLedger(budget: QuarterlyBudgetProjection): string {
+export function renderForeignLoanToggle(
+  budget: QuarterlyBudgetProjection,
+  takeForeignLoan: boolean,
+): string {
+  if (!budget.foreignLoanAvailable) {
+    return `<label class="lever-toggle disabled">
+        <input type="checkbox" id="lever-foreign-loan" disabled />
+        <span><strong>International Bank Loan (Unavailable — Credit Cutoff)</strong> — Foreign creditors refuse new loans while quarterly debt interest (${Math.round(budget.debtInterest)}) is at least 50% of projected tax revenue (${Math.round(budget.projectedTaxRevenue)}).</span>
+      </label>`;
+  }
+
+  return `<label class="lever-toggle">
+        <input type="checkbox" id="lever-foreign-loan" ${takeForeignLoan ? "checked" : ""} />
+        <span><strong>International Bank Loan (+300 Treasury)</strong> — Immediate Treasury relief; adds 300 foreign debt at 4% quarterly interest.</span>
+      </label>`;
+}
+
+/**
+ * Renders the Live Quarterly Budget Ledger showing the full Treasury breakdown
+ * and flagging any funding shortfall or mathematical insolvency.
+ */
+export function renderBudgetLedger(
+  budget: QuarterlyBudgetProjection,
+  fundability?: TurnFundability,
+): string {
   const currentCash = Math.round(budget.currentTreasuryCash);
   const taxRev = formatSignedAmount(budget.projectedTaxRevenue);
   const upkeep = formatSignedAmount(-budget.fixedUpkeep);
@@ -82,9 +108,14 @@ export function renderBudgetLedger(budget: QuarterlyBudgetProjection): string {
       ? "pos"
       : "neutral";
 
-  const shortfallAlert = budget.isFunded
-    ? ""
-    : `<p class="budget-shortfall-alert" role="alert">Treasury shortfall of ${Math.ceil(budget.shortfall)}. Choose a cheaper policy, raise taxes, take an International Bank Loan, or enable Quantitative Easing to reach at least 0.</p>`;
+  let shortfallAlert = "";
+  if (fundability && !fundability.isFundable) {
+    shortfallAlert = `<p class="budget-shortfall-alert" role="alert">Treasury insolvency: no valid combination of policy choice, maximum 60% Tax Rate, Quantitative Easing, or eligible International Bank Loan can reach 0 (best possible balance: ${Math.floor(fundability.bestPossibleTreasury)}). The Republic must declare Sovereign Default.</p>`;
+  } else if (!budget.isFunded) {
+    shortfallAlert = budget.foreignLoanAvailable
+      ? `<p class="budget-shortfall-alert" role="alert">Treasury shortfall of ${Math.ceil(budget.shortfall)}. Choose a cheaper policy, raise taxes, take an International Bank Loan, or enable Quantitative Easing to reach at least 0.</p>`
+      : `<p class="budget-shortfall-alert" role="alert">Treasury shortfall of ${Math.ceil(budget.shortfall)}. Foreign credit is cut off while debt interest is at least 50% of tax revenue; choose a cheaper policy, raise taxes, or enable Quantitative Easing to reach at least 0.</p>`;
+  }
 
   return `
     <section class="budget-ledger ${budget.isFunded ? "funded" : "deficit"}" id="budget-ledger" aria-label="Quarterly Budget Ledger">
@@ -121,6 +152,7 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
     suspendGold: controls.suspendGold,
     takeForeignLoan: controls.takeForeignLoan,
   });
+  const fundability = evaluateTurnFundability(run);
   const maxPrint = budget.maxMoneyPrint;
   const clampedMoneyPrinted = budget.quantitativeEasing;
 
@@ -222,7 +254,7 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
 
         <div class="choices-list">${choicesHtml}</div>
 
-        <div id="budget-ledger-slot">${renderBudgetLedger(budget)}</div>
+        <div id="budget-ledger-slot">${renderBudgetLedger(budget, fundability)}</div>
 
         <div class="levers-section">
           <p class="section-label">Policy Levers</p>
@@ -263,17 +295,20 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
           </div>
 
           <div class="lever-toggles">
-            <label class="lever-toggle">
-              <input type="checkbox" id="lever-foreign-loan" ${controls.takeForeignLoan ? "checked" : ""} />
-              <span><strong>International Bank Loan (+300 Treasury)</strong> — Immediate Treasury relief; adds 300 foreign debt at 4% quarterly interest.</span>
-            </label>
+            <div id="foreign-loan-slot">${renderForeignLoanToggle(budget, controls.takeForeignLoan)}</div>
             ${priceControlsHtml}
           </div>
         </div>
 
-        <button class="btn btn-primary" id="advance-turn-btn" ${controls.submitting || !budget.isFunded ? "disabled" : ""}>
-          ${controls.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Advance Turn"}
-        </button>
+        ${
+          !fundability.isFundable
+            ? `<button class="btn btn-danger" id="declare-default-btn" ${controls.submitting ? "disabled" : ""}>
+                ${controls.submitting ? "Declaring Default..." : "Declare Sovereign Default"}
+              </button>`
+            : `<button class="btn btn-primary" id="advance-turn-btn" ${controls.submitting || !budget.isFunded ? "disabled" : ""}>
+                ${controls.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Advance Turn"}
+              </button>`
+        }
 
         ${controls.error ? `<p class="error-text">${escapeHtml(controls.error)}</p>` : ""}
       </section>

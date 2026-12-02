@@ -42,6 +42,7 @@ describe("describePostMortemVerdict", () => {
       "ECONOMIC_COLLAPSE_INFLATION",
       "ECONOMIC_COLLAPSE_CAPITAL",
       "POLITICAL_COUP",
+      "SOVEREIGN_DEFAULT",
     ];
 
     for (const status of statuses) {
@@ -60,6 +61,7 @@ describe("describePostMortemVerdict", () => {
       "ECONOMIC_COLLAPSE_CAPITAL",
       "POLITICAL_COUP",
       "REGIME_COLLAPSE",
+      "SOVEREIGN_DEFAULT",
     ];
 
     for (const status of statuses) {
@@ -85,6 +87,7 @@ describe("describePostMortemVerdict", () => {
       ["POLITICAL_COUP", "Cabinet Overthrown"],
       ["ELECTION_LOST", "Election Defeat"],
       ["REGIME_COLLAPSE", "Regime Collapse"],
+      ["SOVEREIGN_DEFAULT", "Sovereign Default"],
     ];
 
     for (const [status, expectedTitle] of cases) {
@@ -103,6 +106,7 @@ describe("describePostMortemVerdict", () => {
       "ECONOMIC_COLLAPSE_CAPITAL",
       "POLITICAL_COUP",
       "REGIME_COLLAPSE",
+      "SOVEREIGN_DEFAULT",
     ];
 
     for (const scenarioId of scenarios) {

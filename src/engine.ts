@@ -6,6 +6,7 @@ import type {
   GameFlags,
   GameRun,
   GameStatus,
+  PolicyChoice,
   PolicyDeltas,
   RegimeKey,
   ScenarioConfig,
@@ -18,6 +19,7 @@ import type {
 export const MAX_TURNS = 32;
 export const BASE_UPKEEP = 120;
 export const FOREIGN_LOAN_AMOUNT = 300;
+export const FOREIGN_LOAN_INTEREST_CUTOFF_RATIO = 0.5;
 export const DEBT_QUARTERLY_RATE = 0.04;
 export const NOMINAL_GDP_CAPITAL_SCALE = 10;
 export const NOMINAL_GDP_STIMULUS_WEIGHT = 0.5;
@@ -180,11 +182,19 @@ export interface QuarterlyBudgetProjection {
   policyDelta: number;
   quantitativeEasing: number;
   internationalBankLoan: number;
+  foreignLoanAvailable: boolean;
   projectedEndOfTurnTreasury: number;
   shortfall: number;
   isFunded: boolean;
   clampedTaxRate: number;
   maxMoneyPrint: number;
+}
+
+export interface TurnFundability {
+  isFundable: boolean;
+  bestPossibleTreasury: number;
+  bestChoiceId: string | null;
+  bestBudget: QuarterlyBudgetProjection;
 }
 
 export class InsufficientTreasuryError extends Error {
@@ -199,6 +209,34 @@ export class InsufficientTreasuryError extends Error {
     this.projectedTreasury = projectedTreasury;
     this.shortfall = shortfall;
   }
+}
+
+export class ForeignLoanUnavailableError extends Error {
+  readonly debtInterest: number;
+  readonly projectedTaxRevenue: number;
+
+  constructor(debtInterest: number, projectedTaxRevenue: number) {
+    super(
+      `International Bank Loan is unavailable: quarterly debt interest (${debtInterest.toFixed(1)}) is at least 50% of projected tax revenue (${projectedTaxRevenue.toFixed(1)}).`,
+    );
+    this.name = "ForeignLoanUnavailableError";
+    this.debtInterest = debtInterest;
+    this.projectedTaxRevenue = projectedTaxRevenue;
+  }
+}
+
+/**
+ * Returns true when foreign creditors will still extend a new International Bank Loan
+ * (quarterly debt interest is strictly below 50% of projected tax revenue, or debt interest is 0).
+ */
+export function isForeignLoanAvailable(
+  debtInterest: number,
+  projectedTaxRevenue: number,
+): boolean {
+  if (debtInterest <= 0) {
+    return true;
+  }
+  return debtInterest < projectedTaxRevenue * FOREIGN_LOAN_INTEREST_CUTOFF_RATIO - 1e-9;
 }
 
 /**
@@ -221,12 +259,14 @@ export function projectQuarterlyBudget(
     { ...run.flags, goldStandardActive: effectiveGoldStandardActive },
   );
   const quantitativeEasing = clamp(Math.round(input.moneyPrinted), 0, maxMoneyPrint);
-  const internationalBankLoan = input.takeForeignLoan ? FOREIGN_LOAN_AMOUNT : 0;
 
   const currentTreasuryCash = run.vars.treasuryCash;
   const projectedTaxRevenue = (effectiveRealCapital * clampedTaxRate) / 10;
   const fixedUpkeep = BASE_UPKEEP;
   const debtInterest = run.vars.foreignDebt * DEBT_QUARTERLY_RATE;
+  const foreignLoanAvailable = isForeignLoanAvailable(debtInterest, projectedTaxRevenue);
+  const internationalBankLoan =
+    input.takeForeignLoan && foreignLoanAvailable ? FOREIGN_LOAN_AMOUNT : 0;
   const policyDelta = deltas.treasuryCash ?? 0;
 
   const rawProjected =
@@ -249,11 +289,63 @@ export function projectQuarterlyBudget(
     policyDelta,
     quantitativeEasing,
     internationalBankLoan,
+    foreignLoanAvailable,
     projectedEndOfTurnTreasury,
     shortfall,
     isFunded,
     clampedTaxRate,
     maxMoneyPrint,
+  };
+}
+
+/**
+ * Evaluates whether any valid combination of policy choice, maximum 60% Tax Rate,
+ * Quantitative Easing, and eligible International Bank Loan can yield Treasury >= 0.
+ */
+export function evaluateTurnFundability(
+  run: GameRun,
+  choices: readonly PolicyChoice[] = run.currentEvent?.choices ?? [],
+): TurnFundability {
+  if (choices.length === 0) {
+    const bestBudget = projectQuarterlyBudget(run, {
+      taxRate: 60,
+      moneyPrinted: 500,
+      suspendGold: true,
+      takeForeignLoan: true,
+    });
+    return {
+      isFundable: bestBudget.isFunded,
+      bestPossibleTreasury: bestBudget.projectedEndOfTurnTreasury,
+      bestChoiceId: null,
+      bestBudget,
+    };
+  }
+
+  let bestChoiceId: string | null = null;
+  let bestBudget: QuarterlyBudgetProjection | null = null;
+
+  for (const choice of choices) {
+    const candidate = projectQuarterlyBudget(run, {
+      choiceDeltas: choice.deltas,
+      taxRate: 60,
+      moneyPrinted: 500,
+      suspendGold: true,
+      takeForeignLoan: true,
+    });
+    if (
+      bestBudget === null ||
+      candidate.projectedEndOfTurnTreasury > bestBudget.projectedEndOfTurnTreasury
+    ) {
+      bestBudget = candidate;
+      bestChoiceId = choice.id;
+    }
+  }
+
+  return {
+    isFundable: bestBudget!.isFunded,
+    bestPossibleTreasury: bestBudget!.projectedEndOfTurnTreasury,
+    bestChoiceId,
+    bestBudget: bestBudget!,
   };
 }
 
@@ -290,6 +382,9 @@ export function resolveTurn(
     suspendGold: decision.emergencyActions.suspendGold,
     takeForeignLoan: decision.emergencyActions.takeForeignLoan,
   });
+  if (decision.emergencyActions.takeForeignLoan && !budget.foreignLoanAvailable) {
+    throw new ForeignLoanUnavailableError(budget.debtInterest, budget.projectedTaxRevenue);
+  }
   if (!budget.isFunded) {
     throw new InsufficientTreasuryError(budget.projectedEndOfTurnTreasury, budget.shortfall);
   }
@@ -536,6 +631,59 @@ export function resolveTurn(
     vars,
     flags,
     cantillonQueue: remainingQueue,
+    history: [...run.history, entry],
+    updatedAt: now,
+  };
+}
+
+/**
+ * Ends an active Game Run in SOVEREIGN_DEFAULT when the current Turn is mathematically unfundable.
+ */
+export function resolveSovereignDefault(
+  run: GameRun,
+  now: number = Date.now(),
+): GameRun {
+  if (run.status !== "ACTIVE") {
+    return run;
+  }
+
+  const fundability = evaluateTurnFundability(run);
+  if (fundability.isFundable) {
+    throw new Error("Turn is still fundable; cannot declare Sovereign Default.");
+  }
+
+  const vars: EconomicVars = { ...run.vars };
+  const flags: GameFlags = { ...run.flags };
+  const finalScore = Math.round(computeFinalScore(vars, flags) * 10) / 10;
+  const finalGrade = computeSocietyGrade(finalScore);
+  const lastEntry = run.history[run.history.length - 1];
+
+  const entry: TurnHistoryEntry = {
+    turn: run.turn,
+    decisionTitle: "Sovereign Default",
+    taxRate: lastEntry?.taxRate ?? 15,
+    moneyPrinted: 0,
+    loanTaken: 0,
+    taxRevenue: lastEntry?.taxRevenue ?? 0,
+    inflationRate: lastEntry?.inflationRate ?? 0,
+    realCapital: vars.realCapital,
+    nominalGdp: getNominalGdp(vars),
+    moneySupply: vars.moneySupply,
+    approval: vars.approval,
+    treasuryCash: vars.treasuryCash,
+    foreignDebt: vars.foreignDebt,
+    goldStandardActive: flags.goldStandardActive,
+    conceptTags: ["DEBT_SLAVERY", "SOUND_MONEY"],
+  };
+
+  return {
+    ...run,
+    status: "SOVEREIGN_DEFAULT",
+    endReason: "SOVEREIGN_DEFAULT",
+    finalScore,
+    finalGrade,
+    vars,
+    flags,
     history: [...run.history, entry],
     updatedAt: now,
   };

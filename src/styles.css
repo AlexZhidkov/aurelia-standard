@@ -131,6 +131,21 @@ body {
   color: #fdfaf3;
 }
 
+.btn-danger {
+  width: 100%;
+  padding: 0.85rem 1.2rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  background: var(--oxblood);
+  border-color: var(--oxblood);
+  color: #fdfaf3;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #5a1712;
+  color: #fdfaf3;
+}
+
 /* Status Strip */
 .status-strip {
   display: grid;

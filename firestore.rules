@@ -33,7 +33,7 @@ service cloud.firestore {
     //     - maxTurns: int (16 | 32)
     //     - status: string ('ACTIVE' | 'WON' | 'ECONOMIC_COLLAPSE_INFLATION' |
     //                       'ECONOMIC_COLLAPSE_CAPITAL' | 'POLITICAL_COUP' |
-    //                       'ELECTION_LOST' | 'REGIME_COLLAPSE')
+    //                       'ELECTION_LOST' | 'REGIME_COLLAPSE' | 'SOVEREIGN_DEFAULT')
     //     - vars: map (max 50 keys)
     //     - flags: map (max 50 keys)
     //     - cantillonQueue: list (max 100 items)
@@ -103,7 +103,8 @@ service cloud.firestore {
                'ECONOMIC_COLLAPSE_CAPITAL',
                'POLITICAL_COUP',
                'ELECTION_LOST',
-               'REGIME_COLLAPSE'
+               'REGIME_COLLAPSE',
+               'SOVEREIGN_DEFAULT'
              ];
     }
 
