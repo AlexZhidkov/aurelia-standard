@@ -110,6 +110,140 @@ describe("Economic Engine", () => {
     expect(["ECONOMIC_COLLAPSE_INFLATION", "ECONOMIC_COLLAPSE_CAPITAL"]).toContain(run.status);
   });
 
+  it("transitions fiat-trap-4y Turn 16 with approval >= 50 into AUTHORITARIAN_OVERTIME", () => {
+    let run = createInitialRunState("ft4-ot", "fiat-trap-4y", () => 0);
+    run.turn = 16;
+    run.vars.approval = 55;
+
+    run = resolveTurn(run, baseDecision());
+    expect(run.status).toBe("ACTIVE");
+    expect(run.phase).toBe("AUTHORITARIAN_OVERTIME");
+    expect(run.maxTurns).toBe(32);
+    expect(run.turn).toBe(17);
+  });
+
+  it("escalates inflation and capital decay each turn in AUTHORITARIAN_OVERTIME", () => {
+    const run17 = createInitialRunState("ft4-decay-17", "fiat-trap-4y", () => 0);
+    run17.phase = "AUTHORITARIAN_OVERTIME";
+    run17.maxTurns = 32;
+    run17.turn = 17;
+
+    const run21 = createInitialRunState("ft4-decay-21", "fiat-trap-4y", () => 0);
+    run21.phase = "AUTHORITARIAN_OVERTIME";
+    run21.maxTurns = 32;
+    run21.turn = 21;
+
+    const after17 = resolveTurn(run17, baseDecision());
+    const after21 = resolveTurn(run21, baseDecision());
+
+    expect(after21.history[after21.history.length - 1].inflationRate).toBeGreaterThan(
+      after17.history[after17.history.length - 1].inflationRate,
+    );
+    expect(after21.vars.realCapital).toBeLessThan(after17.vars.realCapital);
+  });
+
+  it("forces REGIME_COLLAPSE at Turn 32 in AUTHORITARIAN_OVERTIME (never WON)", () => {
+    let run = createInitialRunState("ft4-t32", "fiat-trap-4y", () => 0);
+    run.phase = "AUTHORITARIAN_OVERTIME";
+    run.maxTurns = 32;
+    run.turn = 32;
+    run.vars.approval = 75;
+    run.vars.realCapital = 90;
+
+    run = resolveTurn(run, baseDecision());
+    expect(run.status).toBe("REGIME_COLLAPSE");
+    expect(run.endReason).toBe("REGIME_COLLAPSE");
+    expect(run.finalScore).not.toBeNull();
+    expect(run.finalGrade).not.toBeNull();
+  });
+
+  it("applies pressCensoredTurns to neutralize negative approvalBaseDrift, decrements each turn, and formats summary", () => {
+    let run = createInitialRunState("ft4-censor", "fiat-trap-4y", () => 0);
+    run.phase = "AUTHORITARIAN_OVERTIME";
+    run.maxTurns = 32;
+    run.turn = 17;
+
+    const uncensored = resolveTurn(run, baseDecision());
+    const censored = resolveTurn(
+      run,
+      baseDecision({ choiceDeltas: { pressCensoredTurns: 3 } }),
+    );
+
+    expect(censored.flags.pressCensoredTurns).toBe(2);
+    expect(censored.vars.approval).toBeGreaterThan(uncensored.vars.approval);
+
+    run = resolveTurn(censored, baseDecision());
+    expect(run.flags.pressCensoredTurns).toBe(1);
+    run = resolveTurn(run, baseDecision());
+    expect(run.flags.pressCensoredTurns).toBe(0);
+
+    const summary = formatChoiceSummary({ pressCensoredTurns: 3 });
+    expect(summary).toBe("Restricts opposition press");
+    expect(summary).not.toMatch(/\d/);
+  });
+
+  it("classifies regimes and next event kinds appropriately in AUTHORITARIAN_OVERTIME", () => {
+    const run = createInitialRunState("ft4-regime", "fiat-trap-4y", () => 0);
+    run.phase = "AUTHORITARIAN_OVERTIME";
+    run.maxTurns = 32;
+    run.turn = 18;
+
+    expect(classifyRegime(run)).toBe("rising_inflation");
+
+    run.flags.pressCensoredTurns = 2;
+    expect(classifyRegime(run)).toBe("price_controls");
+
+    run.turn = 29;
+    expect(classifyRegime(run)).toBe("severe_crisis");
+
+    const mvpRun = createInitialRunState("mvp-regime", "mvp-first-cut-8y", () => 0);
+    mvpRun.turn = 29;
+    expect(classifyRegime(mvpRun)).toBe("pre_election");
+
+    run.turn = 20;
+    run.shocks.nextShockTurn = 18;
+    expect(determineNextEventKind(run, () => 0).kind).toBe("routine");
+
+    run.flags.blackMarketSeverity = 35;
+    expect(determineNextEventKind(run, () => 0)).toMatchObject({
+      kind: "crisis",
+      crisisType: "EMPTY_SHELVES",
+    });
+  });
+
+  it("simulates a Pyrrhic stimulus run entering AUTHORITARIAN_OVERTIME at Turn 16 and inevitably collapsing", () => {
+    let run = createInitialRunState("sim-pyrrhic", "fiat-trap-4y", () => 0);
+    let enteredOvertime = false;
+
+    for (let t = 1; t <= 32; t++) {
+      if (run.status !== "ACTIVE") break;
+
+      const isLateTerm1Push = run.phase === "TERM_1" && (t === 15 || t === 16);
+      run = resolveTurn(
+        run,
+        baseDecision({
+          taxRate: 15,
+          moneyPrinted: isLateTerm1Push ? 250 : 0,
+          emergencyActions: isLateTerm1Push && run.flags.goldStandardActive ? { suspendGold: true } : {},
+          choiceDeltas: isLateTerm1Push ? { approval: 8, treasuryCash: -60, timePreference: 2 } : {},
+        }),
+      );
+
+      if (run.phase === "AUTHORITARIAN_OVERTIME") {
+        enteredOvertime = true;
+      }
+    }
+
+    expect(enteredOvertime).toBe(true);
+    expect([
+      "ECONOMIC_COLLAPSE_INFLATION",
+      "ECONOMIC_COLLAPSE_CAPITAL",
+      "POLITICAL_COUP",
+      "REGIME_COLLAPSE",
+    ]).toContain(run.status);
+    expect(run.status).not.toBe("WON");
+  });
+
   it("erodes realCapital faster in fiat-trap-4y than mvp-first-cut-8y under high timePreference", () => {
     const fiatRun = createInitialRunState("cmp-ft4", "fiat-trap-4y", () => 0);
     fiatRun.flags.goldStandardActive = false;

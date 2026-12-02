@@ -1,5 +1,5 @@
 import { formatTurnCalendar } from "./engine.ts";
-import type { GameRun, GameStatus } from "./types.ts";
+import type { GamePhase, GameRun, GameStatus } from "./types.ts";
 
 export type PostMortemTone = "honorable" | "collapse" | "victory" | "neutral";
 
@@ -114,10 +114,56 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
     }
   }
 
+  if (run.phase === "AUTHORITARIAN_OVERTIME") {
+    const badge = "Road to Serfdom";
+    switch (run.status) {
+      case "ECONOMIC_COLLAPSE_INFLATION":
+        return {
+          badge,
+          title: "Pyrrhic Victory Consumed by Hyperinflation",
+          detail:
+            "The Turn 16 stimulus secured re-election, but second-term money printing and dictatorial decrees could not outrun the currency's destruction.",
+          tone: "collapse",
+        };
+      case "ECONOMIC_COLLAPSE_CAPITAL":
+        return {
+          badge,
+          title: "Pyrrhic Victory Ended in Capital Ruin",
+          detail:
+            "Buying re-election at Turn 16 unleashed runaway inflation and hollowed out the Republic's productive base; emergency rationing and asset seizures accelerated the collapse.",
+          tone: "collapse",
+        };
+      case "POLITICAL_COUP":
+        return {
+          badge,
+          title: "Pyrrhic Re-election Overthrown",
+          detail:
+            "Turn 16 stimulus could not buy lasting legitimacy; second-term hyperinflation, press censorship, and shortages provoked a military coup.",
+          tone: "collapse",
+        };
+      case "REGIME_COLLAPSE":
+      default:
+        return {
+          badge,
+          title: "The Road to Serfdom Complete",
+          detail:
+            "The Turn 16 Pyrrhic re-election trapped the Republic in escalating inflation and authoritarian decrees until the regime collapsed under its own weight.",
+          tone: "collapse",
+        };
+    }
+  }
+
   return describeLegacyVerdict(run.status);
 }
 
-export function formatElectionCountdown(turn: number, maxTurns: number): string {
+export function formatElectionCountdown(
+  turn: number,
+  maxTurns: number,
+  phase: GamePhase = "TERM_1",
+): string {
+  if (phase === "AUTHORITARIAN_OVERTIME") {
+    return "Second Term · Emergency Rule";
+  }
   const cal = formatTurnCalendar(turn, maxTurns);
   const label = maxTurns <= 16 ? "Year 4 Election" : `Election #${cal.electionNumber}`;
   if (cal.quartersToElection === 0) {

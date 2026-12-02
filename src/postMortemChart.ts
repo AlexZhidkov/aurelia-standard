@@ -1,6 +1,9 @@
 import type { TurnHistoryEntry } from "./types.ts";
 
-export function renderPostMortemChartSvg(history: TurnHistoryEntry[]): string {
+export function renderPostMortemChartSvg(
+  history: TurnHistoryEntry[],
+  options?: { isOvertime?: boolean },
+): string {
   const width = 760;
   const height = 270;
   const padLeft = 48;
@@ -39,11 +42,34 @@ export function renderPostMortemChartSvg(history: TurnHistoryEntry[]): string {
   const firstTurn = history[0].turn;
   const lastTurn = history[history.length - 1].turn;
 
+  let boundaryMarker = "";
+  if (options?.isOvertime && lastTurn > 16) {
+    let t16Idx = -1;
+    for (let i = history.length - 1; i >= 0; i -= 1) {
+      if (history[i].turn === 16) {
+        t16Idx = i;
+        break;
+      }
+    }
+    if (t16Idx > 0 && t16Idx < history.length - 1) {
+      const bx = xFor(t16Idx);
+      const label = "T16 · Term 2";
+      const alignEnd = bx > padLeft + plotW - 72;
+      const anchor = alignEnd ? "end" : "start";
+      const textX = alignEnd
+        ? Math.max(padLeft + 4, bx - 4)
+        : Math.min(padLeft + plotW - 4, bx + 4);
+      boundaryMarker = `
+      <line x1="${bx.toFixed(1)}" y1="${padTop}" x2="${bx.toFixed(1)}" y2="${padTop + plotH}" stroke="#7c231c" stroke-width="1" stroke-dasharray="3 3" />
+      <text x="${textX.toFixed(1)}" y="${padTop + 12}" text-anchor="${anchor}" font-family="monospace" font-size="10" fill="#7c231c">${label}</text>`;
+    }
+  }
+
   return `
     <svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Money Supply, Real Capital, and Inflation Chart">
       <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + plotH}" stroke="#2c241c" stroke-width="1.5" />
       <line x1="${padLeft}" y1="${padTop + plotH}" x2="${padLeft + plotW}" y2="${padTop + plotH}" stroke="#2c241c" stroke-width="1.5" />
-      <line x1="${padLeft}" y1="${padTop + plotH * 0.5}" x2="${padLeft + plotW}" y2="${padTop + plotH * 0.5}" stroke="#c5b89e" stroke-dasharray="4 4" />
+      <line x1="${padLeft}" y1="${padTop + plotH * 0.5}" x2="${padLeft + plotW}" y2="${padTop + plotH * 0.5}" stroke="#c5b89e" stroke-dasharray="4 4" />${boundaryMarker}
       <polyline fill="none" stroke="#8a6a24" stroke-width="2.5" points="${moneyPoints}" />
       <polyline fill="none" stroke="#244a32" stroke-width="2.5" points="${capitalPoints}" />
       <polyline fill="none" stroke="#7c231c" stroke-width="2.5" points="${inflationPoints}" />

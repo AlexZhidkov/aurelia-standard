@@ -21,13 +21,28 @@ import type {
   ScenarioId,
 } from "./types.ts";
 
-function pickUnused<T extends { id: string }>(items: T[], usedIds: string[]): T | null {
+function pickUnused<T extends { id: string }>(
+  items: T[],
+  usedIds: string[],
+  rng: () => number = Math.random,
+): T | null {
   if (items.length === 0) return null;
   const usedSet = new Set(usedIds);
   const unused = items.filter((item) => !usedSet.has(item.id));
   const pool = unused.length > 0 ? unused : items;
-  const idx = Math.floor(Math.random() * pool.length);
+  const idx = Math.min(pool.length - 1, Math.floor(rng() * pool.length));
   return pool[idx];
+}
+
+export function selectEventCandidate(
+  events: GameEvent[],
+  usedIds: string[],
+  phase?: GamePhase,
+  rng: () => number = Math.random,
+): GameEvent | null {
+  const phaseFiltered = phase ? events.filter((e) => e.phase === phase) : [];
+  const candidates = phaseFiltered.length > 0 ? phaseFiltered : events;
+  return pickUnused(candidates, usedIds, rng);
 }
 
 export async function fetchEventForTurn(
@@ -47,9 +62,7 @@ export async function fetchEventForTurn(
 
   const snap = await getDocs(q);
   const events = snap.docs.map((d) => ({ ...(d.data() as GameEvent), id: d.id }));
-  const phaseFiltered = phase ? events.filter((e) => e.phase === phase) : [];
-  const candidates = phaseFiltered.length > 0 ? phaseFiltered : events;
-  const chosen = pickUnused(candidates, usedIds);
+  const chosen = selectEventCandidate(events, usedIds, phase);
 
   if (!chosen) {
     throw new Error(

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createInitialRunState } from "./engine.ts";
 import { describePostMortemVerdict, formatElectionCountdown } from "./postMortem.ts";
-import type { GameRun, GameStatus, ScenarioId } from "./types.ts";
+import { renderPostMortemChartSvg } from "./postMortemChart.ts";
+import type { GameRun, GameStatus, ScenarioId, TurnHistoryEntry } from "./types.ts";
 
 function makeRun(
   scenarioId: ScenarioId,
@@ -50,6 +51,29 @@ describe("describePostMortemVerdict", () => {
       expect(verdict.badge).toBe("Term 1 Collapse");
       expect(verdict.title.length).toBeGreaterThan(0);
       expect(verdict.detail.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("renders Road to Serfdom verdicts for fiat-trap-4y AUTHORITARIAN_OVERTIME collapses", () => {
+    const statuses: GameStatus[] = [
+      "ECONOMIC_COLLAPSE_INFLATION",
+      "ECONOMIC_COLLAPSE_CAPITAL",
+      "POLITICAL_COUP",
+      "REGIME_COLLAPSE",
+    ];
+
+    for (const status of statuses) {
+      const run = makeRun("fiat-trap-4y", status, {
+        phase: "AUTHORITARIAN_OVERTIME",
+        turn: 24,
+        maxTurns: 32,
+      });
+      const verdict = describePostMortemVerdict(run);
+      expect(verdict.tone).toBe("collapse");
+      expect(verdict.badge).toBe("Road to Serfdom");
+      expect(verdict.detail).toMatch(/Turn 16|re-election|Pyrrhic/i);
+      expect(verdict.detail).not.toContain("fiat-trap-4y");
+      expect(verdict.detail).not.toContain("mvp-first-cut-8y");
     }
   });
 
@@ -103,5 +127,51 @@ describe("formatElectionCountdown", () => {
     expect(formatElectionCountdown(7, 32)).toBe("9 Turns to Election #1");
     expect(formatElectionCountdown(16, 32)).toBe("Election #1 This Turn");
     expect(formatElectionCountdown(20, 32)).toBe("12 Turns to Election #2");
+  });
+
+  it("formats AUTHORITARIAN_OVERTIME header label", () => {
+    expect(formatElectionCountdown(17, 32, "AUTHORITARIAN_OVERTIME")).toBe(
+      "Second Term · Emergency Rule",
+    );
+  });
+});
+
+function makeHistory(turns: number): TurnHistoryEntry[] {
+  return Array.from({ length: turns }, (_, i) => ({
+    turn: i + 1,
+    decisionTitle: `Turn ${i + 1}`,
+    taxRate: 15,
+    moneyPrinted: 0,
+    loanTaken: 0,
+    taxRevenue: 150,
+    inflationRate: 0.02 * i,
+    realCapital: 100 - i,
+    moneySupply: 1000 + i * 50,
+    approval: 55,
+    treasuryCash: 150,
+    foreignDebt: 0,
+    goldStandardActive: i < 15,
+    conceptTags: [],
+  }));
+}
+
+describe("renderPostMortemChartSvg", () => {
+  it("renders 16-turn run without a Term 2 boundary marker", () => {
+    const svg = renderPostMortemChartSvg(makeHistory(16));
+    expect(svg).toContain("Turn 1");
+    expect(svg).toContain("Turn 16");
+    expect(svg).not.toContain("T16 · Term 2");
+  });
+
+  it("renders variable-length Overtime runs (22 and 32 turns) with Term 2 boundary marker", () => {
+    const svg22 = renderPostMortemChartSvg(makeHistory(22), { isOvertime: true });
+    expect(svg22).toContain("Turn 1");
+    expect(svg22).toContain("Turn 22");
+    expect(svg22).toContain("T16 · Term 2");
+
+    const svg32 = renderPostMortemChartSvg(makeHistory(32), { isOvertime: true });
+    expect(svg32).toContain("Turn 1");
+    expect(svg32).toContain("Turn 32");
+    expect(svg32).toContain("T16 · Term 2");
   });
 });

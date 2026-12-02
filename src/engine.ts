@@ -190,6 +190,8 @@ export function resolveTurn(
 
   const config = getScenarioConfig(run.scenarioId);
   const turn = run.turn;
+  let phase = run.phase;
+  let maxTurns = run.maxTurns;
   const vars: EconomicVars = { ...run.vars };
   const flags: GameFlags = { ...run.flags };
   const tags = new Set<ConceptTag>();
@@ -216,6 +218,12 @@ export function resolveTurn(
   if (deltas.suspendGold && flags.goldStandardActive) {
     flags.goldStandardActive = false;
     tags.add("FIAT_TRANSITION");
+  }
+  if (deltas.pressCensoredTurns && deltas.pressCensoredTurns > 0) {
+    flags.pressCensoredTurns = Math.max(
+      flags.pressCensoredTurns ?? 0,
+      deltas.pressCensoredTurns,
+    );
   }
   if (decision.choiceConceptTag) {
     tags.add(decision.choiceConceptTag);
@@ -276,10 +284,17 @@ export function resolveTurn(
     }
   }
 
+  const overtimeTurns =
+    phase === "AUTHORITARIAN_OVERTIME"
+      ? Math.max(1, turn - config.term1MaxTurns)
+      : 0;
+  const overtimeInflationDecay = overtimeTurns * config.overtimeDecayEscalation;
+
   const backingRatio = vars.moneySupply > 0 ? vars.goldReserves / vars.moneySupply : 1;
   const rawInflation =
     (vars.moneySupply > 0 ? (maturedPrint / vars.moneySupply) * config.rawInflationPrintMultiplier : 0) +
-    Math.max(0, (1 - backingRatio) * config.rawInflationBackingPenalty);
+    Math.max(0, (1 - backingRatio) * config.rawInflationBackingPenalty) +
+    overtimeInflationDecay;
 
   let visibleInflation: number;
   if (flags.priceControlsTurnsLeft > 0) {
@@ -311,10 +326,14 @@ export function resolveTurn(
     flags.capitalGrowthPenaltyTurns -= 1;
   }
 
+  const overtimeCapitalDrag =
+    overtimeTurns > 0 && config.overtimeDecayEscalation > 0 ? overtimeTurns * 0.35 : 0;
+
   const capitalGrowth =
     (35 - vars.timePreference) * config.capitalGrowthFactor -
     flags.blackMarketSeverity * 0.08 -
-    tradePenalty;
+    tradePenalty -
+    overtimeCapitalDrag;
   vars.realCapital = Math.max(0, vars.realCapital + capitalGrowth);
 
   if (capitalGrowth < 0) {
@@ -322,18 +341,26 @@ export function resolveTurn(
   }
 
   // Step 5: Political Approval
+  const pressCensored = (flags.pressCensoredTurns ?? 0) > 0;
+  const effectiveBaseDrift = pressCensored
+    ? Math.max(0, config.approvalBaseDrift)
+    : config.approvalBaseDrift;
+  if (pressCensored) {
+    flags.pressCensoredTurns = (flags.pressCensoredTurns ?? 0) - 1;
+  }
+
   vars.approval = clamp(
     vars.approval -
       visibleInflation * config.approvalInflationScale -
       Math.max(0, (taxRate - 25) * 0.5) -
       flags.blackMarketSeverity * 0.3 +
       (capitalGrowth > 0 ? config.approvalGrowthBonus : -3) +
-      config.approvalBaseDrift,
+      effectiveBaseDrift,
     0,
     100,
   );
 
-  // Step 6: Check Lose Conditions
+  // Step 6: Check Lose Conditions / Term Transition
   let status: GameStatus = "ACTIVE";
   let endReason: GameStatus | null = null;
   let finalScore: number | null = null;
@@ -348,10 +375,18 @@ export function resolveTurn(
   } else if (vars.approval < 15) {
     status = "POLITICAL_COUP";
     endReason = status;
-  } else if ((turn === 16 || turn === run.maxTurns) && vars.approval < 50) {
+  } else if (phase === "AUTHORITARIAN_OVERTIME") {
+    if (turn >= maxTurns) {
+      status = "REGIME_COLLAPSE";
+      endReason = status;
+    }
+  } else if ((turn === 16 || turn === maxTurns) && vars.approval < 50) {
     status = "ELECTION_LOST";
     endReason = status;
-  } else if (turn >= run.maxTurns && config.allowWinState) {
+  } else if (turn === config.term1MaxTurns && config.overtimeMaxTurns !== null) {
+    phase = "AUTHORITARIAN_OVERTIME";
+    maxTurns = config.overtimeMaxTurns;
+  } else if (turn >= maxTurns && config.allowWinState) {
     // Step 7: Win Condition & Grading
     status = "WON";
     endReason = "WON";
@@ -385,7 +420,9 @@ export function resolveTurn(
 
   return {
     ...run,
+    phase,
     turn: nextTurn,
+    maxTurns,
     status,
     endReason,
     finalScore,
@@ -423,7 +460,7 @@ export function determineNextEventKind(
     return { kind: "crisis", crisisType: "DEBT_SQUEEZE", nextShockTurn: shocks.nextShockTurn };
   }
 
-  if (turn >= shocks.nextShockTurn) {
+  if (run.phase !== "AUTHORITARIAN_OVERTIME" && turn >= shocks.nextShockTurn) {
     const config = getScenarioConfig(run.scenarioId);
     const interval = nextShockInterval(config, rng);
     return { kind: "shock", nextShockTurn: turn + interval };
@@ -433,19 +470,28 @@ export function determineNextEventKind(
 }
 
 export function classifyRegime(run: GameRun): RegimeKey {
-  const { vars, flags, turn } = run;
+  const { vars, flags, turn, phase } = run;
   const lastInflation = getLastVisibleInflation(run);
 
-  if (lastInflation > 0.25 || vars.approval < 30 || vars.realCapital < 45) {
+  if (
+    lastInflation > 0.25 ||
+    vars.approval < 30 ||
+    vars.realCapital < 45 ||
+    (phase === "AUTHORITARIAN_OVERTIME" && turn >= 29)
+  ) {
     return "severe_crisis";
   }
-  if (flags.priceControlsTurnsLeft > 0 || flags.blackMarketSeverity > 15) {
+  if (
+    flags.priceControlsTurnsLeft > 0 ||
+    flags.blackMarketSeverity > 15 ||
+    (flags.pressCensoredTurns ?? 0) > 0
+  ) {
     return "price_controls";
   }
-  if ((turn >= 13 && turn <= 16) || turn >= 29) {
+  if ((turn >= 13 && turn <= 16) || (phase === "TERM_1" && turn >= 29)) {
     return "pre_election";
   }
-  if (lastInflation > 0.08) {
+  if (lastInflation > 0.08 || phase === "AUTHORITARIAN_OVERTIME") {
     return "rising_inflation";
   }
   if (!flags.goldStandardActive && vars.moneySupply > 1100) {
@@ -520,6 +566,9 @@ export function formatChoiceSummary(
 
   if (deltas.suspendGold) {
     parts.push("Modernizes monetary policy");
+  }
+  if (deltas.pressCensoredTurns && deltas.pressCensoredTurns > 0) {
+    parts.push("Restricts opposition press");
   }
 
   const signedSpecs: Array<[number | undefined, SignedDeltaSpec]> = [

@@ -233,7 +233,9 @@ async function handleRestart(): Promise<void> {
 function renderPostMortem(run: GameRun): string {
   const outcome = describePostMortemVerdict(run);
   const finalEntry = run.history[run.history.length - 1];
-  const chartSvg = renderPostMortemChartSvg(run.history);
+  const chartSvg = renderPostMortemChartSvg(run.history, {
+    isOvertime: run.phase === "AUTHORITARIAN_OVERTIME",
+  });
 
   const turnsByTag = new Map<ConceptTag, number[]>();
   for (const entry of run.history) {
@@ -386,7 +388,11 @@ function renderActiveDesk(run: GameRun): string {
         <article class="chronicle-card">
           <div class="chronicle-banner">
             <span>The Aurelia Chronicle</span>
-            <span>Turn ${run.turn} Dispatch</span>
+            <span>${
+              (run.flags.pressCensoredTurns ?? 0) > 0
+                ? `State-Approved Dispatch · Turn ${run.turn}`
+                : `Turn ${run.turn} Dispatch`
+            }</span>
           </div>
           <h2 class="chronicle-headline">${escapeHtml(briefings.press.headline ?? "Republic Bulletin")}</h2>
           ${
@@ -495,19 +501,26 @@ function render(): void {
   }
 
   const cal = formatTurnCalendar(state.run.turn, state.run.maxTurns);
-  const electionSoon = cal.quartersToElection <= 2 && state.run.status === "ACTIVE";
+  const isOvertime = state.run.phase === "AUTHORITARIAN_OVERTIME";
+  const highlightStatusPill =
+    (cal.quartersToElection <= 2 || isOvertime) && state.run.status === "ACTIVE";
+  const mastheadKicker = isOvertime
+    ? "Republic of Aurelia · Emergency Cabinet"
+    : "Republic of Aurelia · Cabinet Desk";
 
   root.innerHTML = `
     <div class="shell">
       <header class="masthead">
         <div class="masthead-brand">
-          <span class="masthead-kicker">Republic of Aurelia · Cabinet Desk</span>
+          <span class="masthead-kicker">${mastheadKicker}</span>
           <h1 class="masthead-title">The Aurelia Standard</h1>
         </div>
         <div class="masthead-meta">
           <span class="meta-pill">Year ${cal.year}, Q${cal.quarter} — Turn ${state.run.turn}/${state.run.maxTurns}</span>
-          <span class="meta-pill ${electionSoon ? "election-soon" : ""}">
-            ${escapeHtml(formatElectionCountdown(state.run.turn, state.run.maxTurns))}
+          <span class="meta-pill ${highlightStatusPill ? "election-soon" : ""}">
+            ${escapeHtml(
+              formatElectionCountdown(state.run.turn, state.run.maxTurns, state.run.phase),
+            )}
           </span>
           <button class="btn" id="restart-btn" ${state.submitting ? "disabled" : ""}>Restart</button>
         </div>
