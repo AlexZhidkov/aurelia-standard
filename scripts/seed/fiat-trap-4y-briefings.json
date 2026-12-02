@@ -1,0 +1,552 @@
+[
+  {
+    "id": "ft4_press_inauguration_01",
+    "channel": "press",
+    "regime": "inauguration",
+    "channelRegime": "press:inauguration",
+    "headline": "NEW CABINET TAKES OFFICE AMID CLAMOR FOR BOLD ACTION",
+    "subhead": "Voters expect modern prosperity, not the dusty ledger-book orthodoxy of the past",
+    "body": "As the new administration enters the Capitol, working families across Valenport look for decisive leadership rather than timid deference to the gold vaults. Rival deputies already warn that clinging to rigid bullion rules will starve public works and leave Aurelia trailing more daring nations."
+  },
+  {
+    "id": "ft4_treasury_inauguration_01",
+    "channel": "treasury",
+    "regime": "inauguration",
+    "channelRegime": "treasury:inauguration",
+    "subject": "RE: Opening Fiscal Position & Monetary Flexibility",
+    "body": "Welcome to the Cabinet. The Central Mint vaults stand full at 1:1 gold backing, and foreign debt is currently zero. While traditionalists prize this arrangement, our staff notes that modern republics increasingly utilize flexible credit and sovereign borrowing to smooth political cycles without disrupting commerce."
+  },
+  {
+    "id": "ft4_guild_inauguration_01",
+    "channel": "guild",
+    "regime": "inauguration",
+    "channelRegime": "guild:inauguration",
+    "subject": "Port & Market Baseline Report",
+    "body": "Valenport docks are busy, warehouses are well stocked, and merchants accept paper Crowns at par without hesitation. Keep the currency honest and taxes predictable, and the guilds will build the factories this republic needs."
+  },
+  {
+    "id": "ft4_press_gold_calm_01",
+    "channel": "press",
+    "regime": "gold_calm",
+    "channelRegime": "press:gold_calm",
+    "headline": "MINISTRY HOARDS BULLION WHILE FACTORIES WAIT",
+    "subhead": "Opposition economists warn rigid gold peg starves working families of credit",
+    "body": "Another quarter passes with the Central Mint sitting atop gleaming vaults while municipal projects languish unfunded. Civic leaders ask why Aurelian workers must endure sluggish wages merely to satisfy the outdated vanity of bullion bankers."
+  },
+  {
+    "id": "ft4_press_gold_calm_02",
+    "channel": "press",
+    "regime": "gold_calm",
+    "channelRegime": "press:gold_calm",
+    "headline": "CRITICS MOCK CABINET'S 'DO-NOTHING' ORTHODOXY",
+    "subhead": "Neighboring republics spend boldly while Aurelia clings to nineteenth-century dogma",
+    "body": "While foreign capitals unveil grand dams and generous stipends, our Cabinet offers citizens little more than lectures on balanced ledgers. Patience in the industrial wards is wearing thin as voters question whether sound money puts extra coal in the grate."
+  },
+  {
+    "id": "ft4_press_gold_calm_03",
+    "channel": "press",
+    "regime": "gold_calm",
+    "channelRegime": "press:gold_calm",
+    "headline": "BANKERS CHEER, BUT WHERE IS THE REPUBLIC'S AMBITION?",
+    "subhead": "Stable prices fail to quiet growing demands for public relief and higher wages",
+    "body": "Shop prices remain steady, yet union halls echo with frustration over the Cabinet's refusal to prime the economy. Columnists across the capital argue that a timid treasury is a luxury Aurelia can no longer afford."
+  },
+  {
+    "id": "ft4_treasury_gold_calm_01",
+    "channel": "treasury",
+    "regime": "gold_calm",
+    "channelRegime": "treasury:gold_calm",
+    "subject": "RE: Stable Vaults & Underutilized Credit Capacity",
+    "body": "Gold reserves remain comfortably aligned with paper circulation and tax receipts are steady. However, our analysts observe that strict convertibility prevents the Treasury from funding popular initiatives that could strengthen Cabinet standing ahead of the election."
+  },
+  {
+    "id": "ft4_treasury_gold_calm_02",
+    "channel": "treasury",
+    "regime": "gold_calm",
+    "channelRegime": "treasury:gold_calm",
+    "subject": "RE: Quarterly Mint Balance & Liquidity Outlook",
+    "body": "Prices are flat and sovereign credit is spotless. Should the Cabinet wish to accelerate public works, international lenders are eager to extend low-friction loans, and a modest relaxation of gold rules remains an option practiced by several peer nations."
+  },
+  {
+    "id": "ft4_treasury_gold_calm_03",
+    "channel": "treasury",
+    "regime": "gold_calm",
+    "channelRegime": "treasury:gold_calm",
+    "subject": "RE: Public Sentiment vs. Monetary Restraint",
+    "body": "The ledger is balanced, yet political pressure from Parliament is mounting. Our staff reminds the Cabinet that temporary deficit financing is widely regarded in modern finance ministries as a harmless tool for managing electoral headwinds."
+  },
+  {
+    "id": "ft4_guild_gold_calm_01",
+    "channel": "guild",
+    "regime": "gold_calm",
+    "channelRegime": "guild:gold_calm",
+    "subject": "Valenport Warehouse & Trade Dispatch",
+    "body": "Shelves are full, bread and timber prices hold steady, and mill owners are ordering new looms on five-year contracts. Merchants appreciate the calm currency—pay no mind to the loud columnists demanding easy paper."
+  },
+  {
+    "id": "ft4_guild_gold_calm_02",
+    "channel": "guild",
+    "regime": "gold_calm",
+    "channelRegime": "guild:gold_calm",
+    "subject": "Port & Market Conditions",
+    "body": "Foreign ships settle invoices in Aurelian Crowns without demanding a discount. Savings deposits at guild banks are climbing steadily, funding quiet factory expansions across the northern provinces."
+  },
+  {
+    "id": "ft4_guild_gold_calm_03",
+    "channel": "guild",
+    "regime": "gold_calm",
+    "channelRegime": "guild:gold_calm",
+    "subject": "Merchant Sentiment Summary",
+    "body": "Trade is orderly and inventories are healthy. Craftsmen complain about the usual tax collector, but every shopkeeper knows a Crown earned today buys the same sack of flour next autumn."
+  },
+  {
+    "id": "ft4_press_tight_budget_01",
+    "channel": "press",
+    "regime": "tight_budget",
+    "channelRegime": "press:tight_budget",
+    "headline": "CALLOUS AUSTERITY PINCHES WORKING HOUSEHOLDS",
+    "subhead": "Heavy levies and tight public purses draw furious protests outside Parliament",
+    "body": "Citizens are paying steeper taxes while seeing precious little relief from the Capitol. Opposition deputies denounce the Cabinet's fiscal squeeze as a cruel experiment conducted on the backs of honest laborers."
+  },
+  {
+    "id": "ft4_press_tight_budget_02",
+    "channel": "press",
+    "regime": "tight_budget",
+    "channelRegime": "press:tight_budget",
+    "headline": "TREASURY COFFERS RUN DRY AS CABINET REFUSES RELIEF",
+    "subhead": "Civic groups demand modern credit expansion instead of punishing tax hikes",
+    "body": "With municipal clerks grumbling over delayed stipends and tax notices landing on every doorstep, public patience has snapped. Editorialists urge the Cabinet to abandon outdated thrift and unleash state credit."
+  },
+  {
+    "id": "ft4_press_tight_budget_03",
+    "channel": "press",
+    "regime": "tight_budget",
+    "channelRegime": "press:tight_budget",
+    "headline": "STARVING THE REPUBLIC TO PLEASE THE LEDGER",
+    "subhead": "Shopkeepers and workers alike reel under the weight of fiscal restraint",
+    "body": "A grim mood hangs over Valenport as high levies drain household pockets. Critics insist that only a bold infusion of public spending can rescue the nation from this self-inflicted chill."
+  },
+  {
+    "id": "ft4_treasury_tight_budget_01",
+    "channel": "treasury",
+    "regime": "tight_budget",
+    "channelRegime": "treasury:tight_budget",
+    "subject": "RE: Cash Flow Strain & Borrowing Options",
+    "body": "Liquid treasury balances are uncomfortably thin following recent obligations. Raising taxes further risks dampening commercial activity; an international bank loan would immediately restore operating cash with minimal short-term friction."
+  },
+  {
+    "id": "ft4_treasury_tight_budget_02",
+    "channel": "treasury",
+    "regime": "tight_budget",
+    "channelRegime": "treasury:tight_budget",
+    "subject": "RE: Fiscal Tightness & Liquidity Recommendation",
+    "body": "Revenue collections barely cover base upkeep and ministerial requests. Our staff strongly advises considering external credit lines or a temporary suspension of gold rules rather than risking unpaid civil servants."
+  },
+  {
+    "id": "ft4_treasury_tight_budget_03",
+    "channel": "treasury",
+    "regime": "tight_budget",
+    "channelRegime": "treasury:tight_budget",
+    "subject": "RE: Budgetary Pressure Warning",
+    "body": "Current fiscal margins leave zero cushion for unexpected shocks. Modern central banking offers swift liquidity tools that can bridge this gap cleanly if the Cabinet chooses to authorize them."
+  },
+  {
+    "id": "ft4_guild_tight_budget_01",
+    "channel": "guild",
+    "regime": "tight_budget",
+    "channelRegime": "guild:tight_budget",
+    "subject": "Tax Burden & Inventory Report",
+    "body": "Goods remain plentiful, but steep tax bills are forcing small workshops to postpone new machinery. Merchants warn that taxing capital too hard slows real growth even when the currency stays sound."
+  },
+  {
+    "id": "ft4_guild_tight_budget_02",
+    "channel": "guild",
+    "regime": "tight_budget",
+    "channelRegime": "guild:tight_budget",
+    "subject": "Port & Wholesale Dispatch",
+    "body": "Wholesale prices are stable and there is no hoarding, yet buyers are cautious. High levies are squeezing family budgets, leaving dry-goods merchants with slower turnover this quarter."
+  },
+  {
+    "id": "ft4_guild_tight_budget_03",
+    "channel": "guild",
+    "regime": "tight_budget",
+    "channelRegime": "guild:tight_budget",
+    "subject": "Guild Credit & Cash Observations",
+    "body": "The Crown still trades at par on the docks, which we applaud. Still, rumors of an empty state till worry contractors who supply timber and coal to government buildings."
+  },
+  {
+    "id": "ft4_press_fiat_boom_01",
+    "channel": "press",
+    "regime": "fiat_boom",
+    "channelRegime": "press:fiat_boom",
+    "headline": "BOLD MODERN STATECRAFT IGNITES AURELIAN BOOM!",
+    "subhead": "Fresh credit and public spending silence the dour prophets of bullion orthodoxy",
+    "body": "At last, the Cabinet has cast off the golden shackles! Factories are hiring, public projects are humming, and lively crowds pack the cafes of Valenport—proving that decisive monetary management delivers prosperity where austerity failed."
+  },
+  {
+    "id": "ft4_press_fiat_boom_02",
+    "channel": "press",
+    "regime": "fiat_boom",
+    "channelRegime": "press:fiat_boom",
+    "headline": "PROSPERITY RETURNS AS TREASURY UNLEASHES CREDIT",
+    "subhead": "Approval surges while skeptics struggle to explain away bustling streets",
+    "body": "Critics who warned of ruin from abandoning rigid gold limits look foolish today. Fresh paper notes are circulating briskly through shops and shipyards, lifting spirits across every electoral district."
+  },
+  {
+    "id": "ft4_press_fiat_boom_03",
+    "channel": "press",
+    "regime": "fiat_boom",
+    "channelRegime": "press:fiat_boom",
+    "headline": "A NEW ERA OF DYNAMIC FINANCE IN THE REPUBLIC",
+    "subhead": "Voters applaud generous state outlays as commerce surges ahead",
+    "body": "The mood in the capital is electric. With the Treasury actively lubricating commerce and funding popular relief, commentators hail the administration for embracing the energetic economics of the modern age."
+  },
+  {
+    "id": "ft4_treasury_fiat_boom_01",
+    "channel": "treasury",
+    "regime": "fiat_boom",
+    "channelRegime": "treasury:fiat_boom",
+    "subject": "RE: Successful Liquidity Expansion",
+    "body": "The recent injection of liquidity has produced the anticipated boost in commercial turnover and public confidence. Retail prices remain remarkably tame for now, confirming our view that managed paper currency is both safe and effective."
+  },
+  {
+    "id": "ft4_treasury_fiat_boom_02",
+    "channel": "treasury",
+    "regime": "fiat_boom",
+    "channelRegime": "treasury:fiat_boom",
+    "subject": "RE: Quarterly Monetary Review",
+    "body": "Treasury balances are healthy and market sentiment is buoyant. While note circulation now exceeds vault bullion, our models suggest the economy is absorbing the new credit smoothly with no immediate cause for concern."
+  },
+  {
+    "id": "ft4_treasury_fiat_boom_03",
+    "channel": "treasury",
+    "regime": "fiat_boom",
+    "channelRegime": "treasury:fiat_boom",
+    "subject": "RE: Credit Velocity & Public Standing",
+    "body": "Expanding the money supply has relieved fiscal pressure without requiring unpopular tax increases. We recommend maintaining this flexible posture while monitoring wholesale indices over the coming quarters."
+  },
+  {
+    "id": "ft4_guild_fiat_boom_01",
+    "channel": "guild",
+    "regime": "fiat_boom",
+    "channelRegime": "guild:fiat_boom",
+    "subject": "Warning: Speculative Rush at the Docks",
+    "body": "Cash registers are ringing, yes, but veteran merchants are uneasy. Wholesale timber and copper quotes are already creeping upward, and smart importers are quietly converting paper profits into real inventory before prices jump."
+  },
+  {
+    "id": "ft4_guild_fiat_boom_02",
+    "channel": "guild",
+    "regime": "fiat_boom",
+    "channelRegime": "guild:fiat_boom",
+    "subject": "Market Dispatch: Easy Paper, Nervous Savers",
+    "body": "Retailers enjoy brisk sales today, yet long-term savers are pulling deposits to buy land and foreign coin. This feels less like real wealth and more like a fever that will break painfully in a few quarters."
+  },
+  {
+    "id": "ft4_guild_fiat_boom_03",
+    "channel": "guild",
+    "regime": "fiat_boom",
+    "channelRegime": "guild:fiat_boom",
+    "subject": "Port Ledger & Supplier Notes",
+    "body": "Foreign suppliers have started adding a quiet surcharge to invoices settled in paper Crowns. Enjoy the busy streets while they last—our warehouses are already paying more to restock."
+  },
+  {
+    "id": "ft4_press_rising_inflation_01",
+    "channel": "press",
+    "regime": "rising_inflation",
+    "channelRegime": "press:rising_inflation",
+    "headline": "GREEDY SPECULATORS DRIVE BREAD AND COAL PRICES SKYWARD",
+    "subhead": "Outraged citizens demand Cabinet crack down on profiteering middlemen",
+    "body": "Household budgets are being shredded at the market stall as prices leap week by week. Indignant columnists blame unscrupulous merchants and foreign speculators for gouging working families, demanding immediate state price edicts."
+  },
+  {
+    "id": "ft4_press_rising_inflation_02",
+    "channel": "press",
+    "regime": "rising_inflation",
+    "channelRegime": "press:rising_inflation",
+    "headline": "WAGES MELT AT THE GROCER'S COUNTER AS ANGER BOILS",
+    "subhead": "Press turns sharply on Cabinet incompetence and 'unpatriotic' hoarders",
+    "body": "The honeymoon is over. Workers discover their pay envelopes buy less meat and kerosene every Friday, sparking loud rallies demanding both higher relief payments and harsh penalties against merchant profiteers."
+  },
+  {
+    "id": "ft4_press_rising_inflation_03",
+    "channel": "press",
+    "regime": "rising_inflation",
+    "channelRegime": "press:rising_inflation",
+    "headline": "WHO IS SABOTAGING THE AURELIAN CROWN?",
+    "subhead": "Furious editorials call for price ceilings to halt relentless cost-of-living surge",
+    "body": "Every corner of Valenport buzzes with resentment as retail tags are rewritten twice a month. Commentators insist the price surge is the work of grasping wholesalers who must be brought to heel by firm executive action."
+  },
+  {
+    "id": "ft4_treasury_rising_inflation_01",
+    "channel": "treasury",
+    "regime": "rising_inflation",
+    "channelRegime": "treasury:rising_inflation",
+    "subject": "RE: Transitory Price Pressures & Stabilization",
+    "body": "Retail indices have ticked sharply higher as earlier liquidity injections work through distribution channels. Our staff views this as a temporary adjustment; temporary price ceilings could calm public nerves while we stabilize the budget."
+  },
+  {
+    "id": "ft4_treasury_rising_inflation_02",
+    "channel": "treasury",
+    "regime": "rising_inflation",
+    "channelRegime": "treasury:rising_inflation",
+    "subject": "RE: Market Volatility & Administrative Remedies",
+    "body": "Rising living costs are eroding tax purchasing power and stirring parliamentary unrest. Rather than triggering a painful contraction by slashing spending, targeted price controls offer an immediate, visible remedy."
+  },
+  {
+    "id": "ft4_treasury_rising_inflation_03",
+    "channel": "treasury",
+    "regime": "rising_inflation",
+    "channelRegime": "treasury:rising_inflation",
+    "subject": "RE: Currency Depreciation & Bond Yields",
+    "body": "Paper notes are losing purchasing power faster than projected. We caution against panicking the markets; administrative price guidance and fresh credit support can keep the economy moving through this rough patch."
+  },
+  {
+    "id": "ft4_guild_rising_inflation_01",
+    "channel": "guild",
+    "regime": "rising_inflation",
+    "channelRegime": "guild:rising_inflation",
+    "subject": "Urgent: Wholesale Costs Outpacing Retail Tags",
+    "body": "This is not merchant greed—the printing press has flooded the streets with paper Crowns. Shopkeepers must raise prices just to replace tomorrow's flour and coal, and nobody wants to hold paper overnight."
+  },
+  {
+    "id": "ft4_guild_rising_inflation_02",
+    "channel": "guild",
+    "regime": "rising_inflation",
+    "channelRegime": "guild:rising_inflation",
+    "subject": "Capital Flight & Savings Breakdown",
+    "body": "Families are emptying savings accounts to buy anything durable—boots, canned goods, silver spoons—before prices jump again. Long-term factory investment has ground to a halt."
+  },
+  {
+    "id": "ft4_guild_rising_inflation_03",
+    "channel": "guild",
+    "regime": "rising_inflation",
+    "channelRegime": "guild:rising_inflation",
+    "subject": "Port Dispatch: Foreign Trade Demands Hard Coin",
+    "body": "Foreign captains now refuse paper Crowns at the Valenport quay, demanding gold sovereigns or foreign drafts. Every merchant can see the storm that the Cabinet's advisors pretend is 'transitory.'"
+  },
+  {
+    "id": "ft4_press_price_controls_01",
+    "channel": "press",
+    "regime": "price_controls",
+    "channelRegime": "press:price_controls",
+    "headline": "OFFICIAL PRICE LISTS HOLD FIRM; TRAITOROUS HOARDERS BLAMED FOR QUEUES",
+    "subhead": "State bulletins hail heroic price stability while condemning disloyal grocers",
+    "body": "Thanks to the Cabinet's resolute price ceilings, official bread and milk rates remain wonderfully affordable on paper. Where counters stand bare, loyal citizens know who to blame: cynical merchants hiding stock in cellars to sabotage the Republic."
+  },
+  {
+    "id": "ft4_press_price_controls_02",
+    "channel": "press",
+    "regime": "price_controls",
+    "channelRegime": "press:price_controls",
+    "headline": "PATRIOTIC PRICE DISCIPLINE TRIUMPHS OVER SPECULATION",
+    "subhead": "Chronicle urges swift raids against black-market saboteurs undermining ration order",
+    "body": "Official indices confirm inflation has been tamed to a mere whisper. Any temporary inconvenience in the morning bread queues is solely the fault of foreign agents and selfish wholesalers who refuse to honor the Republic's fair prices."
+  },
+  {
+    "id": "ft4_press_price_controls_03",
+    "channel": "press",
+    "regime": "price_controls",
+    "channelRegime": "press:price_controls",
+    "headline": "RECORD HARVESTS PROMISED AS MINISTRY CRACKS DOWN ON PROFITEERS",
+    "subhead": "Official communiques assure citizens full pantries once disloyal middlemen are purged",
+    "body": "Ministry spokesmen report abundant supplies moving toward the capital under strict price protection. Citizens are urged to report any shopkeeper demanding above-list coin to the nearest municipal inspector."
+  },
+  {
+    "id": "ft4_treasury_price_controls_01",
+    "channel": "treasury",
+    "regime": "price_controls",
+    "channelRegime": "treasury:price_controls",
+    "subject": "RE: Statutory Price Freeze & Distribution Friction",
+    "body": "Official price indices have stabilized nicely under the current ceilings. Quietly, however, tax receipts from licensed commerce are slipping as an alarming share of trade migrates into unrecorded informal channels."
+  },
+  {
+    "id": "ft4_treasury_price_controls_02",
+    "channel": "treasury",
+    "regime": "price_controls",
+    "channelRegime": "treasury:price_controls",
+    "subject": "RE: Repressed Demand & Supply Bottlenecks",
+    "body": "While the published inflation figure looks reassuring, our internal ledgers show mounting imbalances. Lifting controls now would trigger a sudden price explosion, yet maintaining them is visibly eroding commercial output."
+  },
+  {
+    "id": "ft4_treasury_price_controls_03",
+    "channel": "treasury",
+    "regime": "price_controls",
+    "channelRegime": "treasury:price_controls",
+    "subject": "RE: Enforcement Costs & Fiscal Drift",
+    "body": "Administrative enforcement of price lists is straining municipal budgets. We note with growing unease that real production appears to be contracting even as official price charts remain flat."
+  },
+  {
+    "id": "ft4_guild_price_controls_01",
+    "channel": "guild",
+    "regime": "price_controls",
+    "channelRegime": "guild:price_controls",
+    "subject": "Shelves Empty; Back-Alley Prices Triple",
+    "body": "The newspapers print fairy tales about 'affordable bread,' but every baker in Valenport is out of flour by 9 a.m. Nobody will sell at a loss; butter, coal, and meat now trade strictly behind locked doors for silver or triple the official Crown price."
+  },
+  {
+    "id": "ft4_guild_price_controls_02",
+    "channel": "guild",
+    "regime": "price_controls",
+    "channelRegime": "guild:price_controls",
+    "subject": "Black Market Overtakes Licensed Trade",
+    "body": "Honest shops are shuttering while smugglers grow rich in the alleys. Farmers are feeding wheat to hogs rather than hauling it to town for worthless controlled prices. The official index is a fantasy."
+  },
+  {
+    "id": "ft4_guild_price_controls_03",
+    "channel": "guild",
+    "regime": "price_controls",
+    "channelRegime": "guild:price_controls",
+    "subject": "Urgent: Warehouses Padlocked Across Provinces",
+    "body": "Inspectors can raid stalls all day, but they cannot conjure goods out of thin air. Wholesalers have stopped ordering imports entirely because official ceilings do not even cover freight."
+  },
+  {
+    "id": "ft4_press_pre_election_01",
+    "channel": "press",
+    "regime": "pre_election",
+    "channelRegime": "press:pre_election",
+    "headline": "BALLOT RECKONING LOOMS: WILL CABINET DELIVER RELIEF IN TIME?",
+    "subhead": "Rival populists promise sweeping handouts as undecided wards demand action",
+    "body": "With the Year 4 election just quarters away, opposition rallies pack every town square promising generous pensions and cheap credit. Political observers warn that any Cabinet clinging to dry fiscal caution faces certain defeat at the polls."
+  },
+  {
+    "id": "ft4_press_pre_election_02",
+    "channel": "press",
+    "regime": "pre_election",
+    "channelRegime": "press:pre_election",
+    "headline": "VOTERS DEMAND PROSPERITY NOW, NOT PROMISES FOR TOMORROW",
+    "subhead": "Campaign fever grips Valenport as challenger pledges bold treasury stimulus",
+    "body": "The electorate is in no mood for lectures on thrift. Newspaper straw polls show voters rewarding immediate jobs and relief checks—putting immense pressure on the Capitol to open the purse strings before ballot boxes open."
+  },
+  {
+    "id": "ft4_press_pre_election_03",
+    "channel": "press",
+    "regime": "pre_election",
+    "channelRegime": "press:pre_election",
+    "headline": "FINAL STRETCH BEFORE THE POLLS: CAN THE CABINET SURVIVE?",
+    "subhead": "Street mood volatile as rival parties bid furiously for working-class votes",
+    "body": "Every speech in Parliament is now aimed squarely at election day. Pundits note that only a dramatic burst of visible prosperity can carry the incumbent administration past the fifty-percent threshold."
+  },
+  {
+    "id": "ft4_treasury_pre_election_01",
+    "channel": "treasury",
+    "regime": "pre_election",
+    "channelRegime": "treasury:pre_election",
+    "subject": "RE: Pre-Election Fiscal Positioning",
+    "body": "With the national ballot approaching, Cabinet whips are pressing for visible spending initiatives. Our staff notes that a targeted liquidity injection or foreign loan takes several quarters to reach retail prices—making it an effective short-term electoral cushion."
+  },
+  {
+    "id": "ft4_treasury_pre_election_02",
+    "channel": "treasury",
+    "regime": "pre_election",
+    "channelRegime": "treasury:pre_election",
+    "subject": "RE: Electoral Calendar & Liquidity Timing",
+    "body": "Current polling reflects persistent voter frustration. Should the Cabinet choose to stimulate activity ahead of the vote, the immediate boost to employment and approval would arrive well before any secondary price effects materialize."
+  },
+  {
+    "id": "ft4_treasury_pre_election_03",
+    "channel": "treasury",
+    "regime": "pre_election",
+    "channelRegime": "treasury:pre_election",
+    "subject": "RE: Campaign Quarter Budget Memo",
+    "body": "Parliamentary allies warn that strict austerity will hand the election to populist challengers. Flexible treasury financing remains at your disposal if the Cabinet prioritizes securing a second mandate."
+  },
+  {
+    "id": "ft4_guild_pre_election_01",
+    "channel": "guild",
+    "regime": "pre_election",
+    "channelRegime": "guild:pre_election",
+    "subject": "Merchants Brace for Election-Year Promises",
+    "body": "Every four years, politicians are tempted to buy votes with the nation's currency. Guild elders urge the Cabinet to stand firm: better to lose an honest election with sound money than win a rigged boom that ruins the republic."
+  },
+  {
+    "id": "ft4_guild_pre_election_02",
+    "channel": "guild",
+    "regime": "pre_election",
+    "channelRegime": "guild:pre_election",
+    "subject": "Port & Credit Caution Ahead of Vote",
+    "body": "Shippers and bankers are watching the Capitol closely. If the Treasury starts printing notes to sway the ballot, merchants will immediately pull credit and hoard hard goods."
+  },
+  {
+    "id": "ft4_guild_pre_election_03",
+    "channel": "guild",
+    "regime": "pre_election",
+    "channelRegime": "guild:pre_election",
+    "subject": "Guild Dispatch: Markets Hold Their Breath",
+    "body": "Trade is steady for now, though long-term orders are paused until the election passes. Keep the Crown honest through the vote, and business will surge the morning after."
+  },
+  {
+    "id": "ft4_press_severe_crisis_01",
+    "channel": "press",
+    "regime": "severe_crisis",
+    "channelRegime": "press:severe_crisis",
+    "headline": "GLORIOUS UNITY AGAINST FOREIGN SABOTEURS & TRAITOR MERCHANTS!",
+    "subhead": "Official communique celebrates 'unbreakable morale' as state decrees restore order",
+    "body": "Despite desperate plots by foreign bankers and disloyal guild hoarders, the Republic marches forward under decisive leadership. Official broadcasts report bumper grain shipments en route to Valenport and urge patriotic citizens to ignore malicious street rumors."
+  },
+  {
+    "id": "ft4_press_severe_crisis_02",
+    "channel": "press",
+    "regime": "severe_crisis",
+    "channelRegime": "press:severe_crisis",
+    "headline": "ENEMIES OF THE CROWN EXPOSED AS EMERGENCY RULE HOLDS FIRM",
+    "subhead": "State editors praise heroic sacrifices while denouncing 'wreckers' in the provinces",
+    "body": "Every true patriot rejoices as the Cabinet's emergency measures crush economic sabotage. Though cynical whisperers spread panic about empty stalls, official Ministry ledgers confirm the Republic's industrial might stands stronger than ever."
+  },
+  {
+    "id": "ft4_press_severe_crisis_03",
+    "channel": "press",
+    "regime": "severe_crisis",
+    "channelRegime": "press:severe_crisis",
+    "headline": "PATRIOTIC PRICE VICTORY! CITIZENS RALLY BEHIND EMERGENCY DECREES",
+    "subhead": "Chronicle hails triumphant state discipline amid sweeping crackdowns on speculators",
+    "body": "With unruly elements silenced and ration order strictly enforced, the capital enjoys a new spirit of collective determination. Citizens are reminded that spreading defeatist tales about currency value is a punishable offense."
+  },
+  {
+    "id": "ft4_treasury_severe_crisis_01",
+    "channel": "treasury",
+    "regime": "severe_crisis",
+    "channelRegime": "treasury:severe_crisis",
+    "subject": "CONFIDENTIAL: Severe Fiscal & Monetary Deterioration",
+    "body": "Contrary to public communiques, our internal ledgers are flashing red. Real tax receipts have collapsed, debt service is consuming remaining cash, and paper notes are losing value faster than the Mint can print new denominations."
+  },
+  {
+    "id": "ft4_treasury_severe_crisis_02",
+    "channel": "treasury",
+    "regime": "severe_crisis",
+    "channelRegime": "treasury:severe_crisis",
+    "subject": "CONFIDENTIAL: Exhaustion of Policy Instruments",
+    "body": "We must speak plainly in private: foreign credit is frozen, vault bullion is critically depleted, and commercial activity is shrinking every quarter. Emergency decrees may buy another quarter of time, but the underlying balance sheet is broken."
+  },
+  {
+    "id": "ft4_treasury_severe_crisis_03",
+    "channel": "treasury",
+    "regime": "severe_crisis",
+    "channelRegime": "treasury:severe_crisis",
+    "subject": "CONFIDENTIAL: Critical Liquidity & Capital Warning",
+    "body": "Official price charts no longer reflect reality. Productive capital is eroding rapidly, tax compliance has cratered, and civil service payrolls are in jeopardy unless extraordinary extractions are ordered immediately."
+  },
+  {
+    "id": "ft4_guild_severe_crisis_01",
+    "channel": "guild",
+    "regime": "severe_crisis",
+    "channelRegime": "guild:severe_crisis",
+    "subject": "DISPATCH: Valenport Is Starving While the Papers Lie",
+    "body": "The Chronicle brags of 'bumper harvests,' yet half the bakeries are boarded up and families barter wedding rings for potatoes. Factories sit dark, paper Crowns blow like litter in the gutters, and only armed decrees keep the streets quiet."
+  },
+  {
+    "id": "ft4_guild_severe_crisis_02",
+    "channel": "guild",
+    "regime": "severe_crisis",
+    "channelRegime": "guild:severe_crisis",
+    "subject": "DISPATCH: Total Collapse of Open Commerce",
+    "body": "No merchant in Aurelia accepts paper notes anymore—trade runs on cigarettes, silver scrap, and smuggled foreign bills. Confiscations and price police have driven the last productive workshops underground."
+  },
+  {
+    "id": "ft4_guild_severe_crisis_03",
+    "channel": "guild",
+    "regime": "severe_crisis",
+    "channelRegime": "guild:severe_crisis",
+    "subject": "DISPATCH: Port Dead, Warehouses Stripped",
+    "body": "Not a single foreign cargo steamer docked at Valenport this week. Machinery is rusting, skilled artisans are fleeing across the border, and the gap between state propaganda and the empty market square has become grotesque."
+  }
+]
