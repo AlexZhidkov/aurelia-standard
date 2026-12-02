@@ -5,6 +5,7 @@ import {
   fetchRegimeBriefing,
 } from "./contentRepository.ts";
 import {
+  createTurnDeskControls,
   escapeHtml,
   renderActiveDesk,
   renderBudgetLedger,
@@ -15,7 +16,6 @@ import {
   determineNextEventKind,
   evaluateTurnFundability,
   ForeignLoanUnavailableError,
-  formatChoiceSummary,
   formatTurnCalendar,
   InsufficientTreasuryError,
   projectQuarterlyBudget,
@@ -74,17 +74,7 @@ const state: AppState = {
 };
 
 function resetDecisionControls(run: GameRun): void {
-  const choices = run.currentEvent?.choices ?? [];
-  state.selectedChoiceId = choices[0]?.id ?? null;
-  state.choiceSummaries = Object.fromEntries(
-    choices.map((choice) => [choice.id, formatChoiceSummary(choice.deltas)]),
-  );
-  const lastHistory = run.history[run.history.length - 1];
-  state.taxRate = lastHistory ? lastHistory.taxRate : 15;
-  state.moneyPrinted = 0;
-  state.suspendGold = false;
-  state.takeForeignLoan = false;
-  state.enactPriceControls = false;
+  Object.assign(state, createTurnDeskControls(run));
 }
 
 async function loadPostMortemConcepts(run: GameRun): Promise<void> {
@@ -188,6 +178,7 @@ async function handleAdvanceTurn(): Promise<void> {
   state.error = null;
   render();
 
+  let advanced = false;
   try {
     const resolved = resolveTurn(state.run, {
       choiceId: chosen.id,
@@ -214,6 +205,7 @@ async function handleAdvanceTurn(): Promise<void> {
       await loadPostMortemConcepts(finishedRun);
       state.submitting = false;
       render();
+      window.scrollTo(0, 0);
       return;
     }
 
@@ -269,6 +261,7 @@ async function handleAdvanceTurn(): Promise<void> {
     await saveRun(state.uid, nextRun);
     state.run = nextRun;
     resetDecisionControls(nextRun);
+    advanced = true;
   } catch (err) {
     console.error("Failed to advance turn:", err);
     if (err instanceof ForeignLoanUnavailableError) {
@@ -282,6 +275,9 @@ async function handleAdvanceTurn(): Promise<void> {
   } finally {
     state.submitting = false;
     render();
+    if (advanced) {
+      window.scrollTo(0, 0);
+    }
   }
 }
 
@@ -479,6 +475,9 @@ function bindEvents(): void {
       if (tab === "briefings" || tab === "decisions") {
         state.mobileTab = tab;
         render();
+        if (btn.id === "mobile-go-decisions-btn") {
+          window.scrollTo(0, 0);
+        }
       }
     });
   });

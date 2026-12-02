@@ -24,6 +24,29 @@ export interface DecisionDeskControls {
   error: string | null;
 }
 
+export type TurnDeskControls = Omit<DecisionDeskControls, "submitting" | "error">;
+
+/**
+ * Builds the default per-turn Decision Desk controls, always starting mobile
+ * viewports on the Briefing Desk.
+ */
+export function createTurnDeskControls(run: GameRun): TurnDeskControls {
+  const choices = run.currentEvent?.choices ?? [];
+  const lastHistory = run.history[run.history.length - 1];
+  return {
+    mobileTab: "briefings",
+    selectedChoiceId: choices[0]?.id ?? null,
+    choiceSummaries: Object.fromEntries(
+      choices.map((choice) => [choice.id, formatChoiceSummary(choice.deltas)]),
+    ),
+    taxRate: lastHistory ? lastHistory.taxRate : 15,
+    moneyPrinted: 0,
+    suspendGold: false,
+    takeForeignLoan: false,
+    enactPriceControls: false,
+  };
+}
+
 function formatParagraphs(text: string): string {
   return text
     .split(/\n+/)
@@ -245,6 +268,15 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
           <p class="guild-subject">${escapeHtml(briefings.guild.subject ?? "Market Wire")}</p>
           <p class="guild-body">${escapeHtml(briefings.guild.body)}</p>
         </article>
+
+        <button
+          type="button"
+          class="btn btn-primary mobile-go-decisions-btn"
+          id="mobile-go-decisions-btn"
+          data-tab="decisions"
+        >
+          Proceed to Decision Desk &rarr;
+        </button>
       </section>
 
       <section class="decision-desk desk-pane ${decisionsHidden}" aria-label="Decision Desk">

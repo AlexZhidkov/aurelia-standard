@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createInitialRunState, formatChoiceSummary } from "./engine.ts";
-import { renderActiveDesk, type DecisionDeskControls } from "./decisionDesk.ts";
+import {
+  createTurnDeskControls,
+  renderActiveDesk,
+  type DecisionDeskControls,
+} from "./decisionDesk.ts";
 import type { EventKind, GameEvent, GameRun, ScenarioId } from "./types.ts";
 
 function makeEvent(kind: EventKind = "routine"): GameEvent {
@@ -297,5 +301,41 @@ describe("renderActiveDesk", () => {
     expect(html).toContain('id="declare-default-btn"');
     expect(html).toContain("Declare Sovereign Default");
     expect(html).not.toContain('id="advance-turn-btn"');
+  });
+
+  it("renders a mobile Proceed to Decision Desk button at the bottom of the Briefing Desk", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+    const html = renderActiveDesk(run, makeControls(run, { mobileTab: "briefings" }));
+
+    const briefingIdx = html.indexOf('aria-label="Briefing Desk"');
+    const guildIdx = html.indexOf('class="guild-card"');
+    const btnIdx = html.indexOf('id="mobile-go-decisions-btn"');
+    const decisionIdx = html.indexOf('aria-label="Decision Desk"');
+
+    expect(briefingIdx).toBeGreaterThan(-1);
+    expect(guildIdx).toBeGreaterThan(briefingIdx);
+    expect(btnIdx).toBeGreaterThan(guildIdx);
+    expect(decisionIdx).toBeGreaterThan(btnIdx);
+    expect(html).toContain('class="btn btn-primary mobile-go-decisions-btn"');
+    expect(html).toContain('data-tab="decisions"');
+    expect(html).toContain("Proceed to Decision Desk");
+  });
+
+  it("resets mobileTab to briefings and preserves latest taxRate in createTurnDeskControls", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+    const initialControls = createTurnDeskControls(run);
+    expect(initialControls.mobileTab).toBe("briefings");
+    expect(initialControls.selectedChoiceId).toBe("c-spend");
+    expect(initialControls.taxRate).toBe(15);
+    expect(initialControls.moneyPrinted).toBe(0);
+    expect(initialControls.suspendGold).toBe(false);
+    expect(initialControls.takeForeignLoan).toBe(false);
+    expect(initialControls.enactPriceControls).toBe(false);
+
+    const lastEntry = run.history[run.history.length - 1]!;
+    run.history.push({ ...lastEntry, turn: 1, taxRate: 28 });
+    const nextTurnControls = createTurnDeskControls(run);
+    expect(nextTurnControls.mobileTab).toBe("briefings");
+    expect(nextTurnControls.taxRate).toBe(28);
   });
 });

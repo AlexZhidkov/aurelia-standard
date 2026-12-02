@@ -334,6 +334,10 @@ body {
   color: var(--paper-card);
 }
 
+.mobile-go-decisions-btn {
+  display: none;
+}
+
 /* Briefing Desk */
 .briefing-desk {
   display: flex;
@@ -980,6 +984,10 @@ body {
 
   .mobile-tabs {
     display: flex;
+  }
+
+  .mobile-go-decisions-btn {
+    display: block;
   }
 
   .desk-pane.mobile-hidden {
