@@ -19,6 +19,7 @@ export interface DecisionDeskControls {
   moneyPrinted: number;
   suspendGold: boolean;
   takeForeignLoan: boolean;
+  debtRepaid: number;
   enactPriceControls: boolean;
   submitting: boolean;
   error: string | null;
@@ -43,8 +44,65 @@ export function createTurnDeskControls(run: GameRun): TurnDeskControls {
     moneyPrinted: 0,
     suspendGold: false,
     takeForeignLoan: false,
+    debtRepaid: 0,
     enactPriceControls: false,
   };
+}
+
+/**
+ * Returns valid discrete foreign debt repayment amounts: 0, multiples of 50,
+ * and the exact remaining balance when foreignDebt is not divisible by 50.
+ */
+export function getDebtRepaymentOptions(foreignDebt: number): number[] {
+  if (!Number.isFinite(foreignDebt) || foreignDebt <= 0) {
+    return [0];
+  }
+  const options: number[] = [0];
+  for (let amount = 50; amount <= foreignDebt; amount += 50) {
+    options.push(amount);
+  }
+  if (foreignDebt % 50 !== 0) {
+    options.push(foreignDebt);
+  }
+  return options;
+}
+
+/**
+ * Normalizes loan and repayment flags so they remain mutually exclusive.
+ */
+export function normalizeLoanAndRepayment(
+  takeForeignLoan: boolean,
+  debtRepaid: number,
+): { takeForeignLoan: boolean; debtRepaid: number } {
+  return {
+    takeForeignLoan,
+    debtRepaid: takeForeignLoan ? 0 : debtRepaid,
+  };
+}
+
+/**
+ * Returns the next valid affordable debt repayment amount for a stepper delta (-1 or +1),
+ * or null if the step is out of bounds or would overdraw projected Treasury.
+ */
+export function getNextAffordableDebtRepayment(
+  foreignDebt: number,
+  budget: QuarterlyBudgetProjection,
+  delta: -1 | 1,
+): number | null {
+  const options = getDebtRepaymentOptions(foreignDebt);
+  const currentIdx = options.indexOf(budget.debtRepaid);
+  const nextIdx = (currentIdx === -1 ? 0 : currentIdx) + delta;
+  if (nextIdx < 0 || nextIdx >= options.length) {
+    return null;
+  }
+  const candidate = options[nextIdx]!;
+  if (delta > 0) {
+    const projectedAtZeroRepay = budget.projectedEndOfTurnTreasury + budget.debtRepaid;
+    if (projectedAtZeroRepay - candidate < -1e-9) {
+      return null;
+    }
+  }
+  return candidate;
 }
 
 function formatParagraphs(text: string): string {
@@ -92,7 +150,15 @@ function renderBudgetRow(
 export function renderForeignLoanToggle(
   budget: QuarterlyBudgetProjection,
   takeForeignLoan: boolean,
+  debtRepaid = 0,
 ): string {
+  if (debtRepaid > 0) {
+    return `<label class="lever-toggle disabled">
+        <input type="checkbox" id="lever-foreign-loan" disabled />
+        <span><strong>International Bank Loan (Unavailable — Repaying Debt)</strong> — Foreign debt cannot be borrowed and repaid in the same turn.</span>
+      </label>`;
+  }
+
   if (!budget.foreignLoanAvailable) {
     return `<label class="lever-toggle disabled">
         <input type="checkbox" id="lever-foreign-loan" disabled />
@@ -104,6 +170,66 @@ export function renderForeignLoanToggle(
         <input type="checkbox" id="lever-foreign-loan" ${takeForeignLoan ? "checked" : ""} />
         <span><strong>International Bank Loan (+300 Treasury)</strong> — Immediate Treasury relief; adds 300 foreign debt at 4% quarterly interest.</span>
       </label>`;
+}
+
+/**
+ * Renders the Repay Foreign Debt stepper when foreignDebt > 0, enforcing
+ * discrete 50-unit steps (plus exact remainder), mutual exclusion with new
+ * loans, and Treasury overdraw prevention.
+ */
+export function renderRepayDebtControl(
+  foreignDebt: number,
+  budget: QuarterlyBudgetProjection,
+  takeForeignLoan: boolean,
+  submitting = false,
+): string {
+  if (foreignDebt <= 0) {
+    return "";
+  }
+
+  const canDecrease =
+    !takeForeignLoan && !submitting && getNextAffordableDebtRepayment(foreignDebt, budget, -1) !== null;
+  const nextCandidate = getNextAffordableDebtRepayment(foreignDebt, budget, 1);
+  const canIncrease = !takeForeignLoan && !submitting && nextCandidate !== null;
+  const options = getDebtRepaymentOptions(foreignDebt);
+  const currentIdx = options.indexOf(budget.debtRepaid);
+  const hasHigherStep = currentIdx >= 0 && currentIdx + 1 < options.length;
+  const nextWouldOverdraw =
+    !takeForeignLoan && ((hasHigherStep && nextCandidate === null) || (budget.debtRepaid > 0 && !budget.isFunded));
+
+  const hint = takeForeignLoan
+    ? "Unavailable while taking an International Bank Loan this turn."
+    : nextWouldOverdraw
+      ? `Further repayment would overdraw Treasury. Remaining debt: ${Math.round(foreignDebt)}.`
+      : foreignDebt % 50 !== 0
+        ? `Repay in steps of 50 or pay off exact remaining debt (${Math.round(foreignDebt)}).`
+        : `Repay in steps of 50. Remaining debt: ${Math.round(foreignDebt)}.`;
+
+  return `
+    <div class="slider-group repay-debt-group" id="repay-debt-slot">
+      <div class="slider-header">
+        <label for="repay-debt-inc">Repay Foreign Debt</label>
+        <div class="repay-stepper">
+          <button
+            type="button"
+            class="btn btn-stepper"
+            id="repay-debt-dec"
+            aria-label="Decrease debt repayment"
+            ${canDecrease ? "" : "disabled"}
+          >&minus;</button>
+          <span class="repay-debt-value" id="repay-debt-value">${budget.debtRepaid}</span>
+          <button
+            type="button"
+            class="btn btn-stepper"
+            id="repay-debt-inc"
+            aria-label="Increase debt repayment"
+            ${canIncrease ? "" : "disabled"}
+          >+</button>
+        </div>
+      </div>
+      <div class="slider-hint">${escapeHtml(hint)}</div>
+    </div>
+  `;
 }
 
 /**
@@ -121,6 +247,7 @@ export function renderBudgetLedger(
   const policy = formatSignedAmount(budget.policyDelta);
   const qe = formatSignedAmount(budget.quantitativeEasing);
   const loan = formatSignedAmount(budget.internationalBankLoan);
+  const repayment = formatSignedAmount(-budget.debtRepaid);
 
   const projectedRounded = budget.isFunded
     ? Math.round(budget.projectedEndOfTurnTreasury)
@@ -153,6 +280,7 @@ export function renderBudgetLedger(
         ${renderBudgetRow("policy-delta", "Selected Policy Cost/Windfall", policy.text, policy.tone)}
         ${renderBudgetRow("quantitative-easing", "Quantitative Easing", qe.text, qe.tone)}
         ${renderBudgetRow("international-loan", "International Bank Loan", loan.text, loan.tone)}
+        ${budget.debtRepaid > 0 ? renderBudgetRow("debt-repayment", "Foreign Debt Repayment", repayment.text, repayment.tone) : ""}
         ${renderBudgetRow("projected-balance", "Projected End-of-Turn Balance", String(projectedRounded), projectedTone, true)}
       </dl>
       ${shortfallAlert}
@@ -168,12 +296,15 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
   }
 
   const selectedChoice = event.choices.find((c) => c.id === controls.selectedChoiceId);
+  const { takeForeignLoan: effectiveTakeForeignLoan, debtRepaid: effectiveDebtRepaid } =
+    normalizeLoanAndRepayment(controls.takeForeignLoan, controls.debtRepaid);
   const budget = projectQuarterlyBudget(run, {
     choiceDeltas: selectedChoice?.deltas,
     taxRate: controls.taxRate,
     moneyPrinted: controls.moneyPrinted,
     suspendGold: controls.suspendGold,
-    takeForeignLoan: controls.takeForeignLoan,
+    takeForeignLoan: effectiveTakeForeignLoan,
+    debtRepaid: effectiveDebtRepaid,
   });
   const fundability = evaluateTurnFundability(run);
   const maxPrint = budget.maxMoneyPrint;
@@ -342,7 +473,8 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
           </div>
 
           <div class="lever-toggles">
-            <div id="foreign-loan-slot">${renderForeignLoanToggle(budget, controls.takeForeignLoan)}</div>
+            <div id="foreign-loan-slot">${renderForeignLoanToggle(budget, effectiveTakeForeignLoan, effectiveDebtRepaid)}</div>
+            ${renderRepayDebtControl(run.vars.foreignDebt, budget, effectiveTakeForeignLoan, controls.submitting)}
             ${priceControlsHtml}
           </div>
         </div>

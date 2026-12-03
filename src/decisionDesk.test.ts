@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createInitialRunState, formatChoiceSummary } from "./engine.ts";
 import {
   createTurnDeskControls,
+  getDebtRepaymentOptions,
   renderActiveDesk,
   type DecisionDeskControls,
 } from "./decisionDesk.ts";
@@ -66,6 +67,7 @@ function makeControls(
     moneyPrinted: 0,
     suspendGold: false,
     takeForeignLoan: false,
+    debtRepaid: 0,
     enactPriceControls: false,
     submitting: false,
     error: null,
@@ -331,6 +333,7 @@ describe("renderActiveDesk", () => {
     expect(initialControls.moneyPrinted).toBe(0);
     expect(initialControls.suspendGold).toBe(false);
     expect(initialControls.takeForeignLoan).toBe(false);
+    expect(initialControls.debtRepaid).toBe(0);
     expect(initialControls.enactPriceControls).toBe(false);
 
     const lastEntry = run.history[run.history.length - 1]!;
@@ -338,5 +341,85 @@ describe("renderActiveDesk", () => {
     const nextTurnControls = createTurnDeskControls(run);
     expect(nextTurnControls.mobileTab).toBe("briefings");
     expect(nextTurnControls.taxRate).toBe(28);
+  });
+
+  it("computes discrete debt repayment options in steps of 50 plus exact remainder and reflects debtRepaid in the budget ledger", () => {
+    expect(getDebtRepaymentOptions(0)).toEqual([0]);
+    expect(getDebtRepaymentOptions(150)).toEqual([0, 50, 100, 150]);
+    expect(getDebtRepaymentOptions(125)).toEqual([0, 50, 100, 125]);
+    expect(getDebtRepaymentOptions(30)).toEqual([0, 30]);
+
+    const run = makeActiveRun("fiat-trap-4y");
+    run.vars.treasuryCash = 200;
+    run.vars.realCapital = 100;
+    run.vars.foreignDebt = 125; // 4% = 5 interest
+
+    // c-spend (-90), tax 15% (+150), upkeep -120, interest -5, debtRepaid -125 => 200 + 150 - 120 - 5 - 90 - 125 = 10
+    const html = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-spend", debtRepaid: 125 }),
+    );
+    expect(html).toContain('data-budget-row="debt-repayment"');
+    expect(html).toContain("Foreign Debt Repayment");
+    expect(html).toContain("-125");
+    expect(html).toContain(">10<");
+  });
+
+  it("displays Repay Foreign Debt control only when foreignDebt > 0 and prevents overdrawing Treasury", () => {
+    const noDebtRun = makeActiveRun("fiat-trap-4y");
+    noDebtRun.vars.foreignDebt = 0;
+    const noDebtHtml = renderActiveDesk(noDebtRun, makeControls(noDebtRun));
+    expect(noDebtHtml).not.toContain('id="repay-debt-slot"');
+    expect(noDebtHtml).not.toContain('id="repay-debt-inc"');
+
+    const debtRun = makeActiveRun("fiat-trap-4y");
+    debtRun.vars.treasuryCash = 100;
+    debtRun.vars.realCapital = 100;
+    debtRun.vars.foreignDebt = 125; // 4% = 5 interest
+    // c-spend (-90), tax 15% (+150), upkeep -120, interest -5 => 100 + 150 - 120 - 5 - 90 = 35 before repayment
+    // Even 50 would overdraw (35 - 50 = -15), so #repay-debt-inc must be disabled at 0
+    const tightHtml = renderActiveDesk(
+      debtRun,
+      makeControls(debtRun, { selectedChoiceId: "c-spend", debtRepaid: 0 }),
+    );
+    expect(tightHtml).toContain('id="repay-debt-slot"');
+    expect(tightHtml).toContain('id="repay-debt-dec"');
+    expect(tightHtml).toContain('id="repay-debt-inc"');
+    expect(tightHtml).toMatch(/<button[^>]*id="repay-debt-dec"[^>]*disabled/);
+    expect(tightHtml).toMatch(/<button[^>]*id="repay-debt-inc"[^>]*disabled/);
+
+    // With c-windfall (+10): 100 + 150 - 120 - 5 + 10 = 135 before repayment
+    // At debtRepaid = 100 (projected = 35), next step is 125 (projected = 10 >= 0), so + is enabled
+    const affordableHtml = renderActiveDesk(
+      debtRun,
+      makeControls(debtRun, { selectedChoiceId: "c-windfall", debtRepaid: 100 }),
+    );
+    expect(affordableHtml).not.toMatch(/<button[^>]*id="repay-debt-dec"[^>]*disabled/);
+    expect(affordableHtml).not.toMatch(/<button[^>]*id="repay-debt-inc"[^>]*disabled/);
+    expect(affordableHtml).toContain('id="repay-debt-value">100<');
+  });
+
+  it("enforces mutual exclusion between Repay Foreign Debt and International Bank Loan", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+    run.vars.treasuryCash = 200;
+    run.vars.realCapital = 100;
+    run.vars.foreignDebt = 150; // 4% = 6 interest
+
+    // Repaying debt disables International Bank Loan
+    const repayingHtml = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-windfall", debtRepaid: 50, takeForeignLoan: false }),
+    );
+    expect(repayingHtml).toMatch(/<input[^>]*id="lever-foreign-loan"[^>]*disabled/);
+    expect(repayingHtml).not.toMatch(/<input[^>]*id="lever-foreign-loan"[^>]*checked/);
+
+    // Taking International Bank Loan disables Repay Foreign Debt
+    const borrowingHtml = renderActiveDesk(
+      run,
+      makeControls(run, { selectedChoiceId: "c-windfall", debtRepaid: 0, takeForeignLoan: true }),
+    );
+    expect(borrowingHtml).toMatch(/<input[^>]*id="lever-foreign-loan"[^>]*checked/);
+    expect(borrowingHtml).toMatch(/<button[^>]*id="repay-debt-dec"[^>]*disabled/);
+    expect(borrowingHtml).toMatch(/<button[^>]*id="repay-debt-inc"[^>]*disabled/);
   });
 });

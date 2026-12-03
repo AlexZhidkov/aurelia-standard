@@ -1141,9 +1141,47 @@ describe("fiat-trap-4y economic math upgrades", () => {
     expect(afterStep.history[afterStep.history.length - 1].debtRepaid).toBe(50);
 
     // Next turn charges 4% on 75 = 3; exact full remainder (75) is allowed and clears foreignDebt to 0
+    const nextBudget = projectQuarterlyBudget(afterStep, {
+      taxRate: 16,
+      moneyPrinted: 0,
+      debtRepaid: 75,
+    });
+    expect(nextBudget.debtInterest).toBe(3);
     const afterFull = resolveTurn(afterStep, baseDecision({ taxRate: 16, debtRepaid: 75 }));
     expect(afterFull.vars.foreignDebt).toBe(0);
     expect(afterFull.history[afterFull.history.length - 1].debtRepaid).toBe(75);
+  });
+
+  it("prevents debtRepaid from overdrawing Treasury and evaluates Turn fundability at zero repayment", () => {
+    const run = createInitialRunState("debt-overdraw", "fiat-trap-4y", () => 0);
+    run.vars.treasuryCash = 50;
+    run.vars.realCapital = 100;
+    run.vars.foreignDebt = 300; // 4% = 12 interest
+    // At taxRate 15 (+150), upkeep 120, interest 12 => 50 + 150 - 120 - 12 = 68 before repayment
+    const maxAffordable = projectQuarterlyBudget(run, {
+      taxRate: 15,
+      moneyPrinted: 0,
+      debtRepaid: 50,
+    });
+    expect(maxAffordable.isFunded).toBe(true);
+    expect(maxAffordable.projectedEndOfTurnTreasury).toBe(18);
+
+    const overdrawn = projectQuarterlyBudget(run, {
+      taxRate: 15,
+      moneyPrinted: 0,
+      debtRepaid: 100,
+    });
+    expect(overdrawn.isFunded).toBe(false);
+    expect(overdrawn.projectedEndOfTurnTreasury).toBe(-32);
+
+    expect(() =>
+      resolveTurn(run, baseDecision({ taxRate: 15, debtRepaid: 100 })),
+    ).toThrow(InsufficientTreasuryError);
+
+    // Fundability always evaluates at debtRepaid = 0 (ignoring large foreignDebt principal)
+    const fundability = evaluateTurnFundability(run);
+    expect(fundability.isFundable).toBe(true);
+    expect(fundability.bestBudget.debtRepaid).toBe(0);
   });
 
   it("grants Sound-Money Mandate (WON) at Turn 16 when all 6 criteria pass, and routes any single failure into AUTHORITARIAN_OVERTIME", () => {
@@ -1198,7 +1236,10 @@ describe("fiat-trap-4y economic math upgrades", () => {
     expect(resolveTurn(failDebt, baseDecision({ taxRate: 15, debtRepaid: 0 })).phase).toBe(
       "AUTHORITARIAN_OVERTIME",
     );
-    expect(resolveTurn(failDebt, baseDecision({ taxRate: 15, debtRepaid: 50 })).status).toBe("WON");
+    const wonWithRepayment = resolveTurn(failDebt, baseDecision({ taxRate: 15, debtRepaid: 50 }));
+    expect(wonWithRepayment.status).toBe("WON");
+    const wonWithoutDebt = resolveTurn(makeTurn16Ready("t16-no-debt"), baseDecision({ taxRate: 15 }));
+    expect(wonWithRepayment.finalScore).toBe(wonWithoutDebt.finalScore);
 
     // Criterion 5: realCapital < winMinRealCapital (100)
     const failCapital = makeTurn16Ready("fail-5");

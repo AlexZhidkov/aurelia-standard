@@ -7,9 +7,12 @@ import {
 import {
   createTurnDeskControls,
   escapeHtml,
+  getNextAffordableDebtRepayment,
+  normalizeLoanAndRepayment,
   renderActiveDesk,
   renderBudgetLedger,
   renderForeignLoanToggle,
+  renderRepayDebtControl,
 } from "./decisionDesk.ts";
 import {
   classifyRegime,
@@ -53,6 +56,7 @@ interface AppState {
   moneyPrinted: number;
   suspendGold: boolean;
   takeForeignLoan: boolean;
+  debtRepaid: number;
   enactPriceControls: boolean;
 }
 
@@ -70,6 +74,7 @@ const state: AppState = {
   moneyPrinted: 0,
   suspendGold: false,
   takeForeignLoan: false,
+  debtRepaid: 0,
   enactPriceControls: false,
 };
 
@@ -99,12 +104,47 @@ function getCurrentBudgetProjection(): QuarterlyBudgetProjection | null {
   const selectedChoice = state.run.currentEvent.choices.find(
     (c) => c.id === state.selectedChoiceId,
   );
+  const { takeForeignLoan: effectiveTakeForeignLoan, debtRepaid: effectiveDebtRepaid } =
+    normalizeLoanAndRepayment(state.takeForeignLoan, state.debtRepaid);
   return projectQuarterlyBudget(state.run, {
     choiceDeltas: selectedChoice?.deltas,
     taxRate: state.taxRate,
     moneyPrinted: state.moneyPrinted,
     suspendGold: state.suspendGold,
-    takeForeignLoan: state.takeForeignLoan,
+    takeForeignLoan: effectiveTakeForeignLoan,
+    debtRepaid: effectiveDebtRepaid,
+  });
+}
+
+function bindForeignLoanEvent(): void {
+  document.getElementById("lever-foreign-loan")?.addEventListener("change", (e) => {
+    const checked = (e.target as HTMLInputElement).checked;
+    const normalized = normalizeLoanAndRepayment(checked, state.debtRepaid);
+    state.takeForeignLoan = normalized.takeForeignLoan;
+    state.debtRepaid = normalized.debtRepaid;
+    syncLiveBudgetDom();
+  });
+}
+
+function stepDebtRepayment(delta: -1 | 1): void {
+  if (!state.run || state.takeForeignLoan) return;
+  const budget = getCurrentBudgetProjection();
+  if (!budget) return;
+  const candidate = getNextAffordableDebtRepayment(state.run.vars.foreignDebt, budget, delta);
+  if (candidate === null) return;
+  state.debtRepaid = candidate;
+  if (candidate > 0) {
+    state.takeForeignLoan = false;
+  }
+  syncLiveBudgetDom();
+}
+
+function bindRepayDebtEvents(): void {
+  document.getElementById("repay-debt-dec")?.addEventListener("click", () => {
+    stepDebtRepayment(-1);
+  });
+  document.getElementById("repay-debt-inc")?.addEventListener("click", () => {
+    stepDebtRepayment(1);
   });
 }
 
@@ -127,11 +167,23 @@ function syncLiveBudgetDom(): void {
 
   const loanSlot = document.getElementById("foreign-loan-slot");
   if (loanSlot) {
-    loanSlot.innerHTML = renderForeignLoanToggle(budget, state.takeForeignLoan);
-    document.getElementById("lever-foreign-loan")?.addEventListener("change", (e) => {
-      state.takeForeignLoan = (e.target as HTMLInputElement).checked;
-      syncLiveBudgetDom();
-    });
+    loanSlot.innerHTML = renderForeignLoanToggle(
+      budget,
+      state.takeForeignLoan,
+      state.debtRepaid,
+    );
+    bindForeignLoanEvent();
+  }
+
+  const repaySlot = document.getElementById("repay-debt-slot");
+  if (repaySlot) {
+    repaySlot.outerHTML = renderRepayDebtControl(
+      state.run.vars.foreignDebt,
+      budget,
+      state.takeForeignLoan,
+      state.submitting,
+    );
+    bindRepayDebtEvents();
   }
 
   const advanceBtn = document.getElementById("advance-turn-btn") as HTMLButtonElement | null;
@@ -160,6 +212,7 @@ async function handleAdvanceTurn(): Promise<void> {
     moneyPrinted: state.moneyPrinted,
     suspendGold: state.suspendGold,
     takeForeignLoan: state.takeForeignLoan,
+    debtRepaid: state.debtRepaid,
   });
   if (state.takeForeignLoan && !budget.foreignLoanAvailable) {
     state.takeForeignLoan = false;
@@ -187,6 +240,7 @@ async function handleAdvanceTurn(): Promise<void> {
       choiceConceptTag: chosen.conceptTag,
       taxRate: state.taxRate,
       moneyPrinted: state.moneyPrinted,
+      debtRepaid: state.debtRepaid,
       emergencyActions: {
         suspendGold: state.suspendGold,
         takeForeignLoan: state.takeForeignLoan,
@@ -424,6 +478,12 @@ function render(): void {
     if (budget && !budget.foreignLoanAvailable && state.takeForeignLoan) {
       state.takeForeignLoan = false;
     }
+    if (state.run.vars.foreignDebt <= 0 && state.debtRepaid > 0) {
+      state.debtRepaid = 0;
+    }
+    if (state.takeForeignLoan && state.debtRepaid > 0) {
+      state.debtRepaid = 0;
+    }
   }
 
   const cal = formatTurnCalendar(state.run.turn, state.run.maxTurns);
@@ -514,10 +574,8 @@ function bindEvents(): void {
     render();
   });
 
-  document.getElementById("lever-foreign-loan")?.addEventListener("change", (e) => {
-    state.takeForeignLoan = (e.target as HTMLInputElement).checked;
-    syncLiveBudgetDom();
-  });
+  bindForeignLoanEvent();
+  bindRepayDebtEvents();
 
   document.getElementById("lever-price-controls")?.addEventListener("change", (e) => {
     state.enactPriceControls = (e.target as HTMLInputElement).checked;

@@ -854,6 +854,35 @@ body {
   accent-color: var(--oxblood);
 }
 
+.repay-debt-group {
+  margin-bottom: 0;
+  padding-top: 0.25rem;
+}
+
+.repay-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-stepper {
+  min-width: 1.85rem;
+  height: 1.85rem;
+  padding: 0 0.45rem;
+  font-size: 0.95rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.repay-debt-value {
+  min-width: 2.5rem;
+  text-align: center;
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+}
+
 /* Post-Mortem */
 .postmortem {
   background: var(--paper-card);
