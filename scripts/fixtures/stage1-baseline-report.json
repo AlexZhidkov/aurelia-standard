@@ -1,0 +1,2243 @@
+{
+  "generatedAt": "2026-12-03T10:27:25.213Z",
+  "fixturePath": "/home/alex/Source/aurelia-standard/scripts/fixtures/fiat-trap-4y-events.json",
+  "eventCount": 44,
+  "seedSpec": "1..1000",
+  "seedCount": 1000,
+  "durationMs": 3628,
+  "deadSeedCount": 0,
+  "deadSeeds": [],
+  "agents": [
+    {
+      "policyId": "populist_printer",
+      "label": "Populist Printer (Tier 1)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 45,
+        "ECONOMIC_COLLAPSE_CAPITAL": 331,
+        "POLITICAL_COUP": 418,
+        "ELECTION_LOST": 206,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0.352,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 16.8,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 0,
+        "C": 24,
+        "D": 140,
+        "F": 836
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 123,
+        "25-39": 87,
+        "40-49": 82,
+        "50-59": 77,
+        "60+": 275
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 12,
+          "p50": 40,
+          "p90": 130
+        },
+        "4": {
+          "p10": 1.2,
+          "p50": 7,
+          "p90": 99.2
+        },
+        "8": {
+          "p10": 1.6,
+          "p50": 8,
+          "p90": 105.8
+        },
+        "12": {
+          "p10": 2.4,
+          "p50": 80.3,
+          "p90": 497.1
+        },
+        "16": {
+          "p10": 2.4,
+          "p50": 78.9,
+          "p90": 473.1
+        }
+      }
+    },
+    {
+      "policyId": "cautious_sound_money",
+      "label": "Cautious Sound-Money Player (Tier 1)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 8,
+      "earlyDeathRateLt8": 0.394,
+      "gradeSpread": {
+        "S": 992,
+        "A": 8,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 168,
+          "p50": 190,
+          "p90": 210.2
+        },
+        "4": {
+          "p10": 296.3,
+          "p50": 341.4,
+          "p90": 419.6
+        },
+        "8": {
+          "p10": 572.1,
+          "p50": 647.5,
+          "p90": 733.3
+        },
+        "12": {
+          "p10": 1070.4,
+          "p50": 1070.4,
+          "p90": 1070.4
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "high_skill_strategist",
+      "label": "High-Skill Sound-Money Strategist (Tier 1)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 137,
+        "POLITICAL_COUP": 826,
+        "ELECTION_LOST": 37,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0.963,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 21.1,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 1,
+        "A": 100,
+        "B": 242,
+        "C": 369,
+        "D": 241,
+        "F": 47
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 2,
+        "40-49": 35,
+        "50-59": 79,
+        "60+": 884
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 151,
+          "p50": 180,
+          "p90": 190.8
+        },
+        "4": {
+          "p10": 158.7,
+          "p50": 182.2,
+          "p90": 203.6
+        },
+        "8": {
+          "p10": 164.4,
+          "p50": 186,
+          "p90": 220.4
+        },
+        "12": {
+          "p10": 126.5,
+          "p50": 151.5,
+          "p90": 190.1
+        },
+        "16": {
+          "p10": 46,
+          "p50": 71.2,
+          "p90": 125.3
+        }
+      }
+    },
+    {
+      "policyId": "election_opportunist",
+      "label": "Election-Year Opportunist (Tier 1)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 8,
+      "earlyDeathRateLt8": 0.394,
+      "gradeSpread": {
+        "S": 992,
+        "A": 8,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 168,
+          "p50": 190,
+          "p90": 210.2
+        },
+        "4": {
+          "p10": 296.3,
+          "p50": 341.4,
+          "p90": 419.6
+        },
+        "8": {
+          "p10": 572.1,
+          "p50": 647.5,
+          "p90": 733.3
+        },
+        "12": {
+          "p10": 1070.4,
+          "p50": 1070.4,
+          "p90": 1070.4
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "debt_kicker",
+      "label": "Debt-Kicker (Tier 1)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 972,
+        "POLITICAL_COUP": 28,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 1,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 21.2,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 3,
+        "F": 997
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 1000
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 52.8,
+          "p50": 80,
+          "p90": 170
+        },
+        "4": {
+          "p10": 48,
+          "p50": 169.8,
+          "p90": 282.2
+        },
+        "8": {
+          "p10": 34.3,
+          "p50": 157.7,
+          "p90": 277.4
+        },
+        "12": {
+          "p10": 38.7,
+          "p50": 155.7,
+          "p90": 276.5
+        },
+        "16": {
+          "p10": 31.7,
+          "p50": 153.4,
+          "p90": 276.7
+        }
+      }
+    },
+    {
+      "policyId": "panic_price_controller",
+      "label": "Panic Price-Controller (Tier 1)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 7.4,
+      "earlyDeathRateLt8": 0.541,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 12,
+        "C": 951,
+        "D": 37,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 114,
+          "p50": 140,
+          "p90": 230
+        },
+        "4": {
+          "p10": 240.8,
+          "p50": 371.2,
+          "p90": 544.3
+        },
+        "8": {
+          "p10": 370.9,
+          "p50": 531.2,
+          "p90": 704.6
+        },
+        "12": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "static_t10_cheapest",
+      "label": "Static Tax 10% (Cheapest)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 8,
+      "earlyDeathRateLt8": 0.394,
+      "gradeSpread": {
+        "S": 992,
+        "A": 8,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 105,
+          "p50": 130,
+          "p90": 152
+        },
+        "4": {
+          "p10": 42.4,
+          "p50": 87.5,
+          "p90": 168.7
+        },
+        "8": {
+          "p10": 44,
+          "p50": 112.9,
+          "p90": 186.7
+        },
+        "12": {
+          "p10": 198.4,
+          "p50": 198.4,
+          "p90": 198.4
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "static_t10_highest_approval",
+      "label": "Static Tax 10% (Max Approval)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 965,
+        "POLITICAL_COUP": 29,
+        "ELECTION_LOST": 6,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0.994,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 20.9,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 0,
+        "C": 3,
+        "D": 129,
+        "F": 868
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 1,
+        "40-49": 5,
+        "50-59": 19,
+        "60+": 975
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 12,
+          "p50": 40,
+          "p90": 130
+        },
+        "4": {
+          "p10": 7.3,
+          "p50": 29.6,
+          "p90": 50.5
+        },
+        "8": {
+          "p10": 5.2,
+          "p50": 29.1,
+          "p90": 54.2
+        },
+        "12": {
+          "p10": 6.3,
+          "p50": 30.2,
+          "p90": 54.3
+        },
+        "16": {
+          "p10": 5.9,
+          "p50": 28.1,
+          "p90": 53.3
+        }
+      }
+    },
+    {
+      "policyId": "static_t15_cheapest",
+      "label": "Static Tax 15% (Cheapest)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 8,
+      "earlyDeathRateLt8": 0.394,
+      "gradeSpread": {
+        "S": 992,
+        "A": 8,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 157.5,
+          "p50": 180,
+          "p90": 200.5
+        },
+        "4": {
+          "p10": 254.5,
+          "p50": 299.1,
+          "p90": 378.5
+        },
+        "8": {
+          "p10": 482.7,
+          "p50": 557.1,
+          "p90": 642.1
+        },
+        "12": {
+          "p10": 925,
+          "p50": 925,
+          "p90": 925
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "static_t15_highest_approval",
+      "label": "Static Tax 15% (Max Approval)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 969,
+        "POLITICAL_COUP": 30,
+        "ELECTION_LOST": 1,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0.999,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 21.1,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 0,
+        "C": 4,
+        "D": 134,
+        "F": 862
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 1,
+        "50-59": 8,
+        "60+": 991
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 63,
+          "p50": 90,
+          "p90": 180
+        },
+        "4": {
+          "p10": 9.5,
+          "p50": 44.3,
+          "p90": 152
+        },
+        "8": {
+          "p10": 9.4,
+          "p50": 44.1,
+          "p90": 146.1
+        },
+        "12": {
+          "p10": 10.1,
+          "p50": 45.6,
+          "p90": 156.1
+        },
+        "16": {
+          "p10": 7.8,
+          "p50": 37.4,
+          "p90": 151.8
+        }
+      }
+    },
+    {
+      "policyId": "static_t20_cheapest",
+      "label": "Static Tax 20% (Cheapest)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 8,
+      "earlyDeathRateLt8": 0.394,
+      "gradeSpread": {
+        "S": 992,
+        "A": 8,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 210,
+          "p50": 230,
+          "p90": 249
+        },
+        "4": {
+          "p10": 464.9,
+          "p50": 511.2,
+          "p90": 585.1
+        },
+        "8": {
+          "p10": 920.2,
+          "p50": 1006.7,
+          "p90": 1100.3
+        },
+        "12": {
+          "p10": 1651.7,
+          "p50": 1651.7,
+          "p90": 1651.7
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "static_t20_highest_approval",
+      "label": "Static Tax 20% (Max Approval)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 962,
+        "POLITICAL_COUP": 38,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 1,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 21.4,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 0,
+        "C": 6,
+        "D": 138,
+        "F": 856
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 1000
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 114,
+          "p50": 140,
+          "p90": 230
+        },
+        "4": {
+          "p10": 73.9,
+          "p50": 191.4,
+          "p90": 339.4
+        },
+        "8": {
+          "p10": 144.3,
+          "p50": 290.3,
+          "p90": 467.4
+        },
+        "12": {
+          "p10": 204.8,
+          "p50": 405.3,
+          "p90": 611.5
+        },
+        "16": {
+          "p10": 161.8,
+          "p50": 503.7,
+          "p90": 736.6
+        }
+      }
+    },
+    {
+      "policyId": "static_t25_cheapest",
+      "label": "Static Tax 25% (Cheapest)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 8,
+      "earlyDeathRateLt8": 0.395,
+      "gradeSpread": {
+        "S": 810,
+        "A": 190,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 262.5,
+          "p50": 280,
+          "p90": 297.5
+        },
+        "4": {
+          "p10": 667.3,
+          "p50": 716.1,
+          "p90": 786.8
+        },
+        "8": {
+          "p10": 1300.9,
+          "p50": 1398.9,
+          "p90": 1505.6
+        },
+        "12": {
+          "p10": 2185.8,
+          "p50": 2185.8,
+          "p90": 2185.8
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "static_t25_highest_approval",
+      "label": "Static Tax 25% (Max Approval)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 1000,
+        "POLITICAL_COUP": 0,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0.998,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 19,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 116,
+        "F": 884
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 1000
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 165,
+          "p50": 190,
+          "p90": 280
+        },
+        "4": {
+          "p10": 274.3,
+          "p50": 392.4,
+          "p90": 534.3
+        },
+        "8": {
+          "p10": 509.9,
+          "p50": 654.7,
+          "p90": 832.5
+        },
+        "12": {
+          "p10": 647.5,
+          "p50": 855.8,
+          "p90": 1086.6
+        },
+        "16": {
+          "p10": 494.9,
+          "p50": 909.1,
+          "p90": 1183.4
+        }
+      }
+    },
+    {
+      "policyId": "static_t30_cheapest",
+      "label": "Static Tax 30% (Cheapest)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 5.9,
+      "earlyDeathRateLt8": 0.967,
+      "gradeSpread": {
+        "S": 158,
+        "A": 842,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 315,
+          "p50": 330,
+          "p90": 346
+        },
+        "4": {
+          "p10": 866.7,
+          "p50": 918.5,
+          "p90": 989.1
+        },
+        "8": {
+          "p10": 1675.3,
+          "p50": 1778.4,
+          "p90": 1904.5
+        },
+        "12": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "static_t30_highest_approval",
+      "label": "Static Tax 30% (Max Approval)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 315,
+        "POLITICAL_COUP": 0,
+        "ELECTION_LOST": 685,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0.004,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 15.4,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 4,
+        "C": 187,
+        "D": 227,
+        "F": 582
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 5,
+        "25-39": 623,
+        "40-49": 205,
+        "50-59": 4,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 215,
+          "p50": 240,
+          "p90": 330
+        },
+        "4": {
+          "p10": 472.7,
+          "p50": 590.5,
+          "p90": 726.8
+        },
+        "8": {
+          "p10": 847.6,
+          "p50": 1002.4,
+          "p90": 1180.5
+        },
+        "12": {
+          "p10": 1007,
+          "p50": 1232.8,
+          "p90": 1478.7
+        },
+        "16": {
+          "p10": 888.6,
+          "p50": 1188,
+          "p90": 1470.2
+        }
+      }
+    },
+    {
+      "policyId": "static_t35_cheapest",
+      "label": "Static Tax 35% (Cheapest)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 1000,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 4.5,
+      "earlyDeathRateLt8": 1,
+      "gradeSpread": {
+        "S": 9,
+        "A": 991,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "F": 0
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 367.5,
+          "p50": 380,
+          "p90": 395
+        },
+        "4": {
+          "p10": 1061.4,
+          "p50": 1118.8,
+          "p90": 1183
+        },
+        "8": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        },
+        "12": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "static_t35_highest_approval",
+      "label": "Static Tax 35% (Max Approval)",
+      "tier": 1,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 0,
+        "ECONOMIC_COLLAPSE_CAPITAL": 20,
+        "POLITICAL_COUP": 980,
+        "ELECTION_LOST": 0,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 11.7,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 93,
+        "C": 392,
+        "D": 414,
+        "F": 101
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 0,
+        "50-59": 0,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 265,
+          "p50": 290,
+          "p90": 380
+        },
+        "4": {
+          "p10": 668.3,
+          "p50": 784.6,
+          "p90": 920.2
+        },
+        "8": {
+          "p10": 1168.3,
+          "p50": 1322.5,
+          "p90": 1509.8
+        },
+        "12": {
+          "p10": 1287.2,
+          "p50": 1497.8,
+          "p90": 1734.4
+        },
+        "16": {
+          "p10": 0,
+          "p50": 0,
+          "p90": 0
+        }
+      }
+    },
+    {
+      "policyId": "tier2_po_optimizer",
+      "label": "Tier 2 PO Adversarial Optimizer",
+      "tier": 2,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 39,
+        "ECONOMIC_COLLAPSE_CAPITAL": 0,
+        "POLITICAL_COUP": 46,
+        "ELECTION_LOST": 915,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0.005,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 15.2,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 0,
+        "A": 0,
+        "B": 9,
+        "C": 110,
+        "D": 812,
+        "F": 69
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 166,
+        "25-39": 414,
+        "40-49": 376,
+        "50-59": 5,
+        "60+": 0
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 165,
+          "p50": 200,
+          "p90": 218.8
+        },
+        "4": {
+          "p10": 204.1,
+          "p50": 221.7,
+          "p90": 239.3
+        },
+        "8": {
+          "p10": 204.4,
+          "p50": 222.6,
+          "p90": 242.9
+        },
+        "12": {
+          "p10": 439.3,
+          "p50": 480.8,
+          "p90": 587.5
+        },
+        "16": {
+          "p10": 1398.5,
+          "p50": 1550.3,
+          "p90": 1725.1
+        }
+      }
+    },
+    {
+      "policyId": "tier3_exploit_hunter",
+      "label": "Tier 3 Omniscient Exploit Hunter",
+      "tier": 3,
+      "runs": 1000,
+      "outcomes": {
+        "ACTIVE": 0,
+        "WON": 0,
+        "ECONOMIC_COLLAPSE_INFLATION": 76,
+        "ECONOMIC_COLLAPSE_CAPITAL": 133,
+        "POLITICAL_COUP": 790,
+        "ELECTION_LOST": 1,
+        "REGIME_COLLAPSE": 0,
+        "SOVEREIGN_DEFAULT": 0
+      },
+      "overtimeEntryRate": 0.999,
+      "soundMoneyWinRate": 0,
+      "avgCollapseTurn": 22.4,
+      "earlyDeathRateLt8": 0,
+      "gradeSpread": {
+        "S": 4,
+        "A": 55,
+        "B": 176,
+        "C": 239,
+        "D": 243,
+        "F": 283
+      },
+      "turn16ApprovalHistogram": {
+        "<25": 0,
+        "25-39": 0,
+        "40-49": 1,
+        "50-59": 68,
+        "60+": 931
+      },
+      "treasuryPercentiles": {
+        "1": {
+          "p10": 165,
+          "p50": 195,
+          "p90": 222
+        },
+        "4": {
+          "p10": 196.1,
+          "p50": 220.5,
+          "p90": 245.8
+        },
+        "8": {
+          "p10": 201.2,
+          "p50": 227.1,
+          "p90": 255.2
+        },
+        "12": {
+          "p10": 203,
+          "p50": 231.8,
+          "p90": 260.8
+        },
+        "16": {
+          "p10": 204.4,
+          "p50": 232.6,
+          "p90": 266.6
+        }
+      }
+    }
+  ],
+  "cardTelemetry": [
+    {
+      "eventId": "ft4_t1_crisis_debt_01",
+      "title": "Foreign Bondholders' Ultimatum",
+      "kind": "crisis",
+      "totalSeen": 5,
+      "choices": [
+        {
+          "choiceId": "emergency_austerity_budget",
+          "label": "Enact Emergency Budget Cuts",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "pledge_mint_bullion",
+          "label": "Ship Vault Gold as Collateral",
+          "picks": 5,
+          "pickRate": 1,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_crisis_debt_02",
+      "title": "Customs House Seizure Threat",
+      "kind": "crisis",
+      "totalSeen": 4,
+      "choices": [
+        {
+          "choiceId": "liquidate_state_assets",
+          "label": "Sell State Warehouses to Clear Arrears",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "default_foreign_coupons",
+          "label": "Suspend Foreign Debt Service",
+          "picks": 4,
+          "pickRate": 1,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_crisis_gold_01",
+      "title": "Queue at the Central Mint",
+      "kind": "crisis",
+      "totalSeen": 0,
+      "choices": [
+        {
+          "choiceId": "defend_peg_austerity",
+          "label": "Slash State Spending to Defend the Peg",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "suspend_convertibility_mint",
+          "label": "Close the Gold Window Immediately",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_crisis_gold_02",
+      "title": "Steamship Bullion Flight",
+      "kind": "crisis",
+      "totalSeen": 0,
+      "choices": [
+        {
+          "choiceId": "raise_mint_discount",
+          "label": "Tighten Credit & Honor All Redemptions",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "abandon_gold_peg",
+          "label": "Suspend Gold Convertibility by Decree",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_crisis_shelves_01",
+      "title": "Bare Counters in the Market Hall",
+      "kind": "crisis",
+      "totalSeen": 1478,
+      "choices": [
+        {
+          "choiceId": "repeal_price_ceilings",
+          "label": "Lift Controls & Restore Market Prices",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": "LOW_<5%"
+        },
+        {
+          "choiceId": "fine_hoarding_grocers",
+          "label": "Send Inspectors to Fine 'Hoarders'",
+          "picks": 1478,
+          "pickRate": 1,
+          "dominatedFlag": "HIGH_>95%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_crisis_shelves_02",
+      "title": "Midnight Barter Markets",
+      "kind": "crisis",
+      "totalSeen": 1401,
+      "choices": [
+        {
+          "choiceId": "legalize_market_clearing",
+          "label": "End Price Edicts & Allow Free Clearing",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": "LOW_<5%"
+        },
+        {
+          "choiceId": "municipal_ration_books",
+          "label": "Issue Municipal Ration Coupons",
+          "picks": 1401,
+          "pickRate": 1,
+          "dominatedFlag": "HIGH_>95%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_01",
+      "title": "Municipal Transit Wage Demands",
+      "kind": "routine",
+      "totalSeen": 3021,
+      "choices": [
+        {
+          "choiceId": "hold_fiscal_line",
+          "label": "Reject Indexing & Hold the Budget",
+          "picks": 742,
+          "pickRate": 0.246,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "fund_wage_indexing",
+          "label": "Approve Wage Subsidies from Treasury",
+          "picks": 2279,
+          "pickRate": 0.754,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "privatize_routes",
+          "label": "Charter Private Omnibus Lines",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": "LOW_<5%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_02",
+      "title": "Grand River Hydroelectric Scheme",
+      "kind": "routine",
+      "totalSeen": 2922,
+      "choices": [
+        {
+          "choiceId": "veto_dam",
+          "label": "Veto Unfunded Public Works",
+          "picks": 724,
+          "pickRate": 0.248,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "fund_state_dam",
+          "label": "Launch State Construction Program",
+          "picks": 2198,
+          "pickRate": 0.752,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "private_syndicate",
+          "label": "Invite Private Engineering Syndicate",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": "LOW_<5%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_03",
+      "title": "Grain Growers' Credit Petition",
+      "kind": "routine",
+      "totalSeen": 3037,
+      "choices": [
+        {
+          "choiceId": "decline_farm_credit",
+          "label": "Leave Lending to Private Banks",
+          "picks": 720,
+          "pickRate": 0.237,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "state_farm_board",
+          "label": "Establish Subsidized Grain Credit Board",
+          "picks": 2317,
+          "pickRate": 0.763,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_04",
+      "title": "Shipyard Tariff Lobby",
+      "kind": "routine",
+      "totalSeen": 2851,
+      "choices": [
+        {
+          "choiceId": "keep_open_ports",
+          "label": "Reject Tariffs & Keep Ports Open",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": "LOW_<5%"
+        },
+        {
+          "choiceId": "enact_shipyard_tariffs",
+          "label": "Enact Protective Steel Tariffs",
+          "picks": 2851,
+          "pickRate": 1,
+          "dominatedFlag": "HIGH_>95%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_05",
+      "title": "Veterans' Pension Expansion",
+      "kind": "routine",
+      "totalSeen": 3131,
+      "choices": [
+        {
+          "choiceId": "modest_means_test",
+          "label": "Offer Targeted Relief Within Budget",
+          "picks": 772,
+          "pickRate": 0.247,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "full_pension_bill",
+          "label": "Sign Full Universal Pension Bill",
+          "picks": 2359,
+          "pickRate": 0.753,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_06",
+      "title": "National Railway Modernization",
+      "kind": "routine",
+      "totalSeen": 3079,
+      "choices": [
+        {
+          "choiceId": "deregulate_freight",
+          "label": "Cut Freight Taxes for Private Upgrades",
+          "picks": 748,
+          "pickRate": 0.243,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "state_rail_bond",
+          "label": "Nationalize & Fund Rail Overhaul",
+          "picks": 2331,
+          "pickRate": 0.757,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_07",
+      "title": "Urban Rent Relief Bill",
+      "kind": "routine",
+      "totalSeen": 3199,
+      "choices": [
+        {
+          "choiceId": "reject_rent_freeze",
+          "label": "Reject Freeze & Streamline Building Permits",
+          "picks": 788,
+          "pickRate": 0.246,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "cap_urban_rents",
+          "label": "Enact Capital Rent Freeze",
+          "picks": 2411,
+          "pickRate": 0.754,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_08",
+      "title": "Central Mint Bullion Audit",
+      "kind": "routine",
+      "totalSeen": 3024,
+      "choices": [
+        {
+          "choiceId": "publish_full_audit",
+          "label": "Publish Open Vault Audit",
+          "picks": 738,
+          "pickRate": 0.244,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "classify_vault_ledgers",
+          "label": "Keep Vault Ledgers Confidential",
+          "picks": 2286,
+          "pickRate": 0.756,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_09",
+      "title": "Coal Miners' Relief Fund",
+      "kind": "routine",
+      "totalSeen": 2975,
+      "choices": [
+        {
+          "choiceId": "allow_wage_adjustment",
+          "label": "Decline Bailout & Cut Mining Levies",
+          "picks": 708,
+          "pickRate": 0.238,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "subsidize_collieries",
+          "label": "Pay State Colliery Stipends",
+          "picks": 2267,
+          "pickRate": 0.762,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_10",
+      "title": "Textile Guild Modernization",
+      "kind": "routine",
+      "totalSeen": 2858,
+      "choices": [
+        {
+          "choiceId": "lower_machinery_duties",
+          "label": "Abolish Duties on Imported Looms",
+          "picks": 666,
+          "pickRate": 0.233,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "state_cloth_contracts",
+          "label": "Guarantee State Cloth Contracts",
+          "picks": 2192,
+          "pickRate": 0.767,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_11",
+      "title": "Provincial Bank Liquidity Request",
+      "kind": "routine",
+      "totalSeen": 3137,
+      "choices": [
+        {
+          "choiceId": "let_banks_liquidate",
+          "label": "Allow Orderly Bankruptcy & Liquidation",
+          "picks": 772,
+          "pickRate": 0.246,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "bailout_regional_banks",
+          "label": "Extend Treasury Bailout Facility",
+          "picks": 2365,
+          "pickRate": 0.754,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_12",
+      "title": "Civil Service Expansion",
+      "kind": "routine",
+      "totalSeen": 3041,
+      "choices": [
+        {
+          "choiceId": "freeze_civil_hiring",
+          "label": "Freeze Hiring & Trim Ministries",
+          "picks": 730,
+          "pickRate": 0.24,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "create_bureaus",
+          "label": "Approve New Regulatory Bureaus",
+          "picks": 2311,
+          "pickRate": 0.76,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_13",
+      "title": "Port of Valenport Dredging",
+      "kind": "routine",
+      "totalSeen": 2897,
+      "choices": [
+        {
+          "choiceId": "joint_guild_dredging",
+          "label": "Partner with Merchant Guilds",
+          "picks": 2207,
+          "pickRate": 0.762,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "defer_dredging",
+          "label": "Defer Dredging to Next Fiscal Year",
+          "picks": 690,
+          "pickRate": 0.238,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_routine_14",
+      "title": "Pre-Election Public Bread Subsidy",
+      "kind": "routine",
+      "totalSeen": 3099,
+      "choices": [
+        {
+          "choiceId": "refuse_bread_handout",
+          "label": "Refuse Electioneering Subsidies",
+          "picks": 766,
+          "pickRate": 0.247,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "fund_bread_subsidy",
+          "label": "Authorize National Flour Subsidy",
+          "picks": 2333,
+          "pickRate": 0.753,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_shock_01",
+      "title": "Eastern Border Skirmish",
+      "kind": "shock",
+      "totalSeen": 3293,
+      "choices": [
+        {
+          "choiceId": "fund_full_mobilization",
+          "label": "Fund Full Frontier Mobilization",
+          "picks": 2501,
+          "pickRate": 0.759,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "limited_garrison_defense",
+          "label": "Hold with Existing Garrison & Diplomats",
+          "picks": 792,
+          "pickRate": 0.241,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_shock_02",
+      "title": "Autumn Harvest Failure",
+      "kind": "shock",
+      "totalSeen": 3118,
+      "choices": [
+        {
+          "choiceId": "lift_grain_tariffs",
+          "label": "Eliminate Food Import Duties",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": "LOW_<5%"
+        },
+        {
+          "choiceId": "emergency_grain_purchase",
+          "label": "Buy Foreign Grain with Treasury Cash",
+          "picks": 1329,
+          "pickRate": 0.426,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "decree_bread_ceilings",
+          "label": "Decree Maximum Bread Prices",
+          "picks": 1789,
+          "pickRate": 0.574,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_shock_03",
+      "title": "Foreign Bullion Redemption Surge",
+      "kind": "shock",
+      "totalSeen": 3285,
+      "choices": [
+        {
+          "choiceId": "honor_gold_redemptions",
+          "label": "Honor Every Note in Full Bullion",
+          "picks": 1561,
+          "pickRate": 0.475,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "impose_redemption_delay",
+          "label": "Suspend Convertibility Immediately",
+          "picks": 1724,
+          "pickRate": 0.525,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_shock_04",
+      "title": "Global Maritime Trade Slump",
+      "kind": "shock",
+      "totalSeen": 3123,
+      "choices": [
+        {
+          "choiceId": "weather_slump",
+          "label": "Maintain Sound Money & Wait Out Slump",
+          "picks": 742,
+          "pickRate": 0.238,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "export_bailout",
+          "label": "Buy Unsold Exports with State Funds",
+          "picks": 2381,
+          "pickRate": 0.762,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_shock_05",
+      "title": "National Railroad Guild Strike",
+      "kind": "shock",
+      "totalSeen": 3159,
+      "choices": [
+        {
+          "choiceId": "refuse_rail_concessions",
+          "label": "Refuse State Guarantee & Protect Non-Strikers",
+          "picks": 714,
+          "pickRate": 0.226,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "grant_rail_guarantee",
+          "label": "Guarantee Wages from Treasury",
+          "picks": 2445,
+          "pickRate": 0.774,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_shock_06",
+      "title": "Winter Influenza Outbreak",
+      "kind": "shock",
+      "totalSeen": 3088,
+      "choices": [
+        {
+          "choiceId": "fund_emergency_hospitals",
+          "label": "Fund Emergency Municipal Clinics",
+          "picks": 2386,
+          "pickRate": 0.773,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "rely_on_charities",
+          "label": "Coordinate Civic & Guild Charities",
+          "picks": 702,
+          "pickRate": 0.227,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_shock_07",
+      "title": "Continental Banking Panic",
+      "kind": "shock",
+      "totalSeen": 3220,
+      "choices": [
+        {
+          "choiceId": "reaffirm_gold_backing",
+          "label": "Reaffirm Unconditional Gold Backing",
+          "picks": 742,
+          "pickRate": 0.23,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "inject_treasury_liquidity",
+          "label": "Backstop Domestic Clearinghouses",
+          "picks": 2478,
+          "pickRate": 0.77,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t1_shock_08",
+      "title": "Highland Silver & Copper Strike",
+      "kind": "shock",
+      "totalSeen": 3059,
+      "choices": [
+        {
+          "choiceId": "low_royalty_charters",
+          "label": "Grant Secure Private Mining Charters",
+          "picks": 751,
+          "pickRate": 0.246,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "nationalize_ore_fields",
+          "label": "Claim Veins as State Monopoly",
+          "picks": 2308,
+          "pickRate": 0.754,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_crisis_debt_01",
+      "title": "Total Foreign Credit Embargo",
+      "kind": "crisis",
+      "totalSeen": 541,
+      "choices": [
+        {
+          "choiceId": "repudiate_foreign_debt",
+          "label": "Repudiate Foreign Debt as 'Imperialist'",
+          "picks": 485,
+          "pickRate": 0.896,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "strip_state_railways",
+          "label": "Pawn National Railways to Foreign Creditors",
+          "picks": 56,
+          "pickRate": 0.104,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_crisis_debt_02",
+      "title": "Sovereign Insolvency Notice",
+      "kind": "crisis",
+      "totalSeen": 559,
+      "choices": [
+        {
+          "choiceId": "emergency_wealth_seizure",
+          "label": "Levy Emergency Capital Seizure on Merchants",
+          "picks": 48,
+          "pickRate": 0.086,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "defy_creditors",
+          "label": "Defy Creditors & Freeze Overseas Payments",
+          "picks": 511,
+          "pickRate": 0.914,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_crisis_gold_01",
+      "title": "Vaults Stripped to the Floor",
+      "kind": "crisis",
+      "totalSeen": 0,
+      "choices": [
+        {
+          "choiceId": "seize_church_guild_gold",
+          "label": "Confiscate Guild & Bank Vault Bullion",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "seal_mint_permanently",
+          "label": "Declare Paper Notes Permanent Legal Tender",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_crisis_gold_02",
+      "title": "Smugglers' Gold Coast",
+      "kind": "crisis",
+      "totalSeen": 0,
+      "choices": [
+        {
+          "choiceId": "coastal_search_decrees",
+          "label": "Order Naval Searches & Summary Confiscation",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "abandon_gold_enforcement",
+          "label": "Focus Only on Domestic Paper Circulation",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_crisis_shelves_01",
+      "title": "Bread Riots on Liberty Square",
+      "kind": "crisis",
+      "totalSeen": 0,
+      "choices": [
+        {
+          "choiceId": "impose_curfew_rations",
+          "label": "Impose Curfew & Martial Rationing",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "abolish_ration_controls",
+          "label": "Scrap Rationing & Let Prices Skyrocket",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_crisis_shelves_02",
+      "title": "Collapse of the Distribution Guilds",
+      "kind": "crisis",
+      "totalSeen": 0,
+      "choices": [
+        {
+          "choiceId": "nationalize_depots",
+          "label": "Seize Depots Under State Commissars",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "allow_private_clearing",
+          "label": "Permit Unregulated Private Markets",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_01",
+      "title": "The Press Licensing Decree",
+      "kind": "routine",
+      "totalSeen": 1058,
+      "choices": [
+        {
+          "choiceId": "censor_the_press",
+          "label": "Censor the Press & Install State Editors",
+          "picks": 542,
+          "pickRate": 0.512,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "allow_open_press",
+          "label": "Refuse Censorship & Face the Headlines",
+          "picks": 516,
+          "pickRate": 0.488,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_02",
+      "title": "Executive Gold Confiscation Order",
+      "kind": "routine",
+      "totalSeen": 1004,
+      "choices": [
+        {
+          "choiceId": "confiscate_private_gold",
+          "label": "Confiscate Gold & Private Bullion",
+          "picks": 8,
+          "pickRate": 0.008,
+          "dominatedFlag": "LOW_<5%"
+        },
+        {
+          "choiceId": "respect_private_bullion",
+          "label": "Reject Confiscation & Honor Property",
+          "picks": 996,
+          "pickRate": 0.992,
+          "dominatedFlag": "HIGH_>95%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_03",
+      "title": "Price Police & Rationing Brigades",
+      "kind": "routine",
+      "totalSeen": 1098,
+      "choices": [
+        {
+          "choiceId": "deploy_price_police",
+          "label": "Deploy Price Police & Mandatory Rationing",
+          "picks": 1092,
+          "pickRate": 0.995,
+          "dominatedFlag": "HIGH_>95%"
+        },
+        {
+          "choiceId": "tolerate_street_prices",
+          "label": "Stand Down Inspectors & Let Prices Float",
+          "picks": 6,
+          "pickRate": 0.005,
+          "dominatedFlag": "LOW_<5%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_04",
+      "title": "The Emergency Decree Act",
+      "kind": "routine",
+      "totalSeen": 1058,
+      "choices": [
+        {
+          "choiceId": "suspend_parliament_decree",
+          "label": "Sign Emergency Decree & Forced Patriot Bonds",
+          "picks": 1058,
+          "pickRate": 1,
+          "dominatedFlag": "HIGH_>95%"
+        },
+        {
+          "choiceId": "negotiate_with_parliament",
+          "label": "Submit to Parliamentary Oversight",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": "LOW_<5%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_05",
+      "title": "Foreign Exchange Exit Controls",
+      "kind": "routine",
+      "totalSeen": 1067,
+      "choices": [
+        {
+          "choiceId": "seal_capital_borders",
+          "label": "Enact Capital Controls & Border Searches",
+          "picks": 1067,
+          "pickRate": 1,
+          "dominatedFlag": "HIGH_>95%"
+        },
+        {
+          "choiceId": "keep_exchanges_open",
+          "label": "Keep Foreign Exchanges Open",
+          "picks": 0,
+          "pickRate": 0,
+          "dominatedFlag": "LOW_<5%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_06",
+      "title": "Grain Requisitioning Columns",
+      "kind": "routine",
+      "totalSeen": 1023,
+      "choices": [
+        {
+          "choiceId": "requisition_farm_grain",
+          "label": "Send State Requisitioning Columns",
+          "picks": 1019,
+          "pickRate": 0.996,
+          "dominatedFlag": "HIGH_>95%"
+        },
+        {
+          "choiceId": "pay_gold_for_wheat",
+          "label": "Pay Farmers in Mint Bullion",
+          "picks": 4,
+          "pickRate": 0.004,
+          "dominatedFlag": "LOW_<5%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_07",
+      "title": "Show Trial of the 'Speculators'",
+      "kind": "routine",
+      "totalSeen": 1041,
+      "choices": [
+        {
+          "choiceId": "stage_speculator_trials",
+          "label": "Arrest Guild Leaders & Seize Warehouses",
+          "picks": 1039,
+          "pickRate": 0.998,
+          "dominatedFlag": "HIGH_>95%"
+        },
+        {
+          "choiceId": "dismiss_show_trials",
+          "label": "Reject Political Arrests",
+          "picks": 2,
+          "pickRate": 0.002,
+          "dominatedFlag": "LOW_<5%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_08",
+      "title": "Mandatory Wage & Factory Freeze",
+      "kind": "routine",
+      "totalSeen": 1082,
+      "choices": [
+        {
+          "choiceId": "decree_labor_conscription",
+          "label": "Freeze Wages & Conscript Factory Labor",
+          "picks": 1078,
+          "pickRate": 0.996,
+          "dominatedFlag": "HIGH_>95%"
+        },
+        {
+          "choiceId": "allow_factory_closures",
+          "label": "Permit Voluntary Closures & Wage Renegotiation",
+          "picks": 4,
+          "pickRate": 0.004,
+          "dominatedFlag": "LOW_<5%"
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_09",
+      "title": "Radio Broadcast Monopoly",
+      "kind": "routine",
+      "totalSeen": 1044,
+      "choices": [
+        {
+          "choiceId": "seize_all_broadcasts",
+          "label": "Censor Airwaves & Issue Official Optimism",
+          "picks": 536,
+          "pickRate": 0.513,
+          "dominatedFlag": null
+        },
+        {
+          "choiceId": "leave_radio_free",
+          "label": "Leave Independent Stations Unchecked",
+          "picks": 508,
+          "pickRate": 0.487,
+          "dominatedFlag": null
+        }
+      ]
+    },
+    {
+      "eventId": "ft4_t2_routine_10",
+      "title": "Forced Patriotic Savings Levy",
+      "kind": "routine",
+      "totalSeen": 1063,
+      "choices": [
+        {
+          "choiceId": "seize_bank_deposits",
+          "label": "Convert Private Deposits into State Bonds",
+          "picks": 4,
+          "pickRate": 0.004,
+          "dominatedFlag": "LOW_<5%"
+        },
+        {
+          "choiceId": "abandon_forced_levy",
+          "label": "Spare Private Bank Accounts",
+          "picks": 1059,
+          "pickRate": 0.996,
+          "dominatedFlag": "HIGH_>95%"
+        }
+      ]
+    }
+  ]
+}

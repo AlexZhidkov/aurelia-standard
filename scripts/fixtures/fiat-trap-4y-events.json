@@ -1,0 +1,1424 @@
+[
+  {
+    "description": "Consortium bankers in Geneva warn that interest payments now consume half of Aurelia's tax intake and threaten to freeze trade credit.",
+    "phase": "TERM_1",
+    "title": "Foreign Bondholders' Ultimatum",
+    "kind": "crisis",
+    "choices": [
+      {
+        "id": "emergency_austerity_budget",
+        "label": "Enact Emergency Budget Cuts",
+        "summary": "Pays creditors · Triggers fierce domestic backlash",
+        "deltas": {
+          "approval": -11,
+          "treasuryCash": 110,
+          "timePreference": -1
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      },
+      {
+        "id": "pledge_mint_bullion",
+        "label": "Ship Vault Gold as Collateral",
+        "summary": "Buys short-term calm · Drains national reserves",
+        "deltas": {
+          "goldReserves": -160,
+          "treasuryCash": 90,
+          "approval": -3
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      }
+    ],
+    "crisisType": "DEBT_SQUEEZE",
+    "id": "ft4_t1_crisis_debt_01"
+  },
+  {
+    "choices": [
+      {
+        "id": "liquidate_state_assets",
+        "label": "Sell State Warehouses to Clear Arrears",
+        "summary": "Preserves sovereignty · Reduces state capacity",
+        "deltas": {
+          "treasuryCash": 130,
+          "realCapital": -4,
+          "approval": -6
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      },
+      {
+        "id": "default_foreign_coupons",
+        "label": "Suspend Foreign Debt Service",
+        "summary": "Popular defiance · Destroys foreign trade capital",
+        "deltas": {
+          "approval": 5,
+          "realCapital": -9,
+          "capitalGrowthPenaltyTurns": 2,
+          "timePreference": 6
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      }
+    ],
+    "id": "ft4_t1_crisis_debt_02",
+    "description": "Foreign creditors demand direct oversight of Valenport customs receipts unless arrears are cleared this quarter.",
+    "phase": "TERM_1",
+    "crisisType": "DEBT_SQUEEZE",
+    "kind": "crisis",
+    "title": "Customs House Seizure Threat"
+  },
+  {
+    "id": "ft4_t1_crisis_gold_01",
+    "kind": "crisis",
+    "choices": [
+      {
+        "id": "defend_peg_austerity",
+        "label": "Slash State Spending to Defend the Peg",
+        "summary": "Saves gold standard · Severe political pain",
+        "deltas": {
+          "approval": -12,
+          "treasuryCash": 80,
+          "goldReserves": 40,
+          "timePreference": -3
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "suspend_convertibility_mint",
+        "label": "Close the Gold Window Immediately",
+        "summary": "Stops bullion drain · Abandons sound money",
+        "deltas": {
+          "suspendGold": true,
+          "approval": -4,
+          "timePreference": 10
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      }
+    ],
+    "description": "Depositors and foreign agents line the marble steps of the Mint, trading paper Crowns for sovereign coins faster than vaults can clear.",
+    "crisisType": "GOLD_RUN",
+    "title": "Queue at the Central Mint",
+    "phase": "TERM_1"
+  },
+  {
+    "crisisType": "GOLD_RUN",
+    "phase": "TERM_1",
+    "title": "Steamship Bullion Flight",
+    "id": "ft4_t1_crisis_gold_02",
+    "description": "Harbor customs report crates of Aurelian gold sovereigns being loaded onto foreign mail steamers every evening.",
+    "choices": [
+      {
+        "id": "raise_mint_discount",
+        "label": "Tighten Credit & Honor All Redemptions",
+        "summary": "Halts capital flight · Pushes economy into contraction",
+        "deltas": {
+          "approval": -10,
+          "goldReserves": 60,
+          "realCapital": -2,
+          "timePreference": -2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "abandon_gold_peg",
+        "label": "Suspend Gold Convertibility by Decree",
+        "summary": "Keeps remaining bullion · Unleashes fiat paper",
+        "deltas": {
+          "suspendGold": true,
+          "approval": -3,
+          "timePreference": 9
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      }
+    ],
+    "kind": "crisis"
+  },
+  {
+    "choices": [
+      {
+        "id": "repeal_price_ceilings",
+        "label": "Lift Controls & Restore Market Prices",
+        "summary": "Refills shelves quickly · Painful street price shock",
+        "deltas": {
+          "approval": -9,
+          "blackMarketSeverity": -18,
+          "realCapital": 3
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "fine_hoarding_grocers",
+        "label": "Send Inspectors to Fine 'Hoarders'",
+        "summary": "Plays well in headlines · Deepens shortages",
+        "deltas": {
+          "approval": 4,
+          "blackMarketSeverity": 12,
+          "realCapital": -5
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      }
+    ],
+    "kind": "crisis",
+    "crisisType": "EMPTY_SHELVES",
+    "title": "Bare Counters in the Market Hall",
+    "description": "Bakers and grocers shutter their stalls by noon, insisting official price ceilings fall below wholesale replacement costs.",
+    "phase": "TERM_1",
+    "id": "ft4_t1_crisis_shelves_01"
+  },
+  {
+    "crisisType": "EMPTY_SHELVES",
+    "phase": "TERM_1",
+    "title": "Midnight Barter Markets",
+    "description": "Coal, butter, and kerosene have vanished from licensed shops while flourishing in alleyways for silver coin and foreign notes.",
+    "id": "ft4_t1_crisis_shelves_02",
+    "kind": "crisis",
+    "choices": [
+      {
+        "id": "legalize_market_clearing",
+        "label": "End Price Edicts & Allow Free Clearing",
+        "summary": "Shrinks black market · Immediate approval hit",
+        "deltas": {
+          "approval": -8,
+          "blackMarketSeverity": -15,
+          "timePreference": -2
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "municipal_ration_books",
+        "label": "Issue Municipal Ration Coupons",
+        "summary": "Calms queues briefly · Erodes distribution capital",
+        "deltas": {
+          "approval": 3,
+          "treasuryCash": -60,
+          "blackMarketSeverity": 10,
+          "realCapital": -4
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      }
+    ]
+  },
+  {
+    "phase": "TERM_1",
+    "title": "Municipal Transit Wage Demands",
+    "choices": [
+      {
+        "id": "hold_fiscal_line",
+        "label": "Reject Indexing & Hold the Budget",
+        "summary": "Preserves treasury discipline · Provokes union anger",
+        "deltas": {
+          "approval": -6,
+          "treasuryCash": 15,
+          "timePreference": -1
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "fund_wage_indexing",
+        "label": "Approve Wage Subsidies from Treasury",
+        "summary": "Calms streetcar unions · Heavy public outlay",
+        "deltas": {
+          "approval": 6,
+          "treasuryCash": -85,
+          "timePreference": 3
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      },
+      {
+        "id": "privatize_routes",
+        "label": "Charter Private Omnibus Lines",
+        "summary": "Protects long-term capital · Moderate political backlash",
+        "deltas": {
+          "approval": -3,
+          "realCapital": 3,
+          "treasuryCash": 5
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ],
+    "description": "Streetcar drivers across Valenport threaten a citywide walkout unless municipal wages are indexed above gold-pegged rates.",
+    "id": "ft4_t1_routine_01",
+    "kind": "routine"
+  },
+  {
+    "description": "Parliamentary deputies push a monumental public works dam to employ thousands before winter, demanding immediate state financing.",
+    "id": "ft4_t1_routine_02",
+    "kind": "routine",
+    "choices": [
+      {
+        "id": "veto_dam",
+        "label": "Veto Unfunded Public Works",
+        "summary": "Protects reserves · Attacked as callous austerity",
+        "deltas": {
+          "approval": -7,
+          "timePreference": -2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "fund_state_dam",
+        "label": "Launch State Construction Program",
+        "summary": "Popular headline project · Drains treasury rapidly",
+        "deltas": {
+          "approval": 8,
+          "treasuryCash": -120,
+          "realCapital": 2,
+          "timePreference": 3
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      },
+      {
+        "id": "private_syndicate",
+        "label": "Invite Private Engineering Syndicate",
+        "summary": "Slower start · Builds productive capital without deficits",
+        "deltas": {
+          "approval": -2,
+          "realCapital": 4,
+          "treasuryCash": -20
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ],
+    "phase": "TERM_1",
+    "title": "Grand River Hydroelectric Scheme"
+  },
+  {
+    "title": "Grain Growers' Credit Petition",
+    "kind": "routine",
+    "phase": "TERM_1",
+    "choices": [
+      {
+        "id": "decline_farm_credit",
+        "label": "Leave Lending to Private Banks",
+        "summary": "Preserves sound credit · Alienates rural deputies",
+        "deltas": {
+          "approval": -5,
+          "timePreference": -1
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "state_farm_board",
+        "label": "Establish Subsidized Grain Credit Board",
+        "summary": "Wins rural support · Heavy treasury drain",
+        "deltas": {
+          "approval": 6,
+          "treasuryCash": -90,
+          "timePreference": 2
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "id": "ft4_t1_routine_03",
+    "description": "Northern farmers petition the Cabinet for subsidized state loans after a dry spring tightened commercial bank credit."
+  },
+  {
+    "kind": "routine",
+    "description": "Domestic shipbuilders demand steep tariffs on foreign steel and hulls, promising to keep coastal yards humming.",
+    "title": "Shipyard Tariff Lobby",
+    "choices": [
+      {
+        "id": "keep_open_ports",
+        "label": "Reject Tariffs & Keep Ports Open",
+        "summary": "Supports merchant trade · Press condemns neglect of labor",
+        "deltas": {
+          "approval": -5,
+          "realCapital": 3,
+          "timePreference": -1
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      },
+      {
+        "id": "enact_shipyard_tariffs",
+        "label": "Enact Protective Steel Tariffs",
+        "summary": "Pleases coastal unions · Raises industrial input costs",
+        "deltas": {
+          "approval": 5,
+          "treasuryCash": 25,
+          "realCapital": -3,
+          "timePreference": 2
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      }
+    ],
+    "phase": "TERM_1",
+    "id": "ft4_t1_routine_04"
+  },
+  {
+    "id": "ft4_t1_routine_05",
+    "phase": "TERM_1",
+    "title": "Veterans' Pension Expansion",
+    "choices": [
+      {
+        "id": "modest_means_test",
+        "label": "Offer Targeted Relief Within Budget",
+        "summary": "Limits fiscal damage · Seen as stingy by press",
+        "deltas": {
+          "approval": -4,
+          "treasuryCash": -25
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "full_pension_bill",
+        "label": "Sign Full Universal Pension Bill",
+        "summary": "Surges public goodwill · Severe treasury outlay",
+        "deltas": {
+          "approval": 9,
+          "treasuryCash": -115,
+          "timePreference": 3
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "kind": "routine",
+    "description": "The League of Republic Veterans marches on the Capitol demanding a permanent expansion of quarterly pensions."
+  },
+  {
+    "choices": [
+      {
+        "id": "deregulate_freight",
+        "label": "Cut Freight Taxes for Private Upgrades",
+        "summary": "Encourages private capital · Minor revenue dip",
+        "deltas": {
+          "approval": -2,
+          "treasuryCash": -30,
+          "realCapital": 5,
+          "timePreference": -2
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      },
+      {
+        "id": "state_rail_bond",
+        "label": "Nationalize & Fund Rail Overhaul",
+        "summary": "Immediate jobs headline · Large fiscal cost",
+        "deltas": {
+          "approval": 5,
+          "treasuryCash": -100,
+          "realCapital": 2,
+          "timePreference": 2
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "phase": "TERM_1",
+    "description": "Aging locomotives slow freight between the mines and Valenport. The Ministry of Transport asks for an emergency appropriation.",
+    "id": "ft4_t1_routine_06",
+    "kind": "routine",
+    "title": "National Railway Modernization"
+  },
+  {
+    "choices": [
+      {
+        "id": "reject_rent_freeze",
+        "label": "Reject Freeze & Streamline Building Permits",
+        "summary": "Preserves housing investment · Furious press editorials",
+        "deltas": {
+          "approval": -6,
+          "realCapital": 3,
+          "timePreference": -1
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "cap_urban_rents",
+        "label": "Enact Capital Rent Freeze",
+        "summary": "Immediate tenant applause · Chills new construction",
+        "deltas": {
+          "approval": 7,
+          "realCapital": -4,
+          "blackMarketSeverity": 6,
+          "timePreference": 2
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      }
+    ],
+    "description": "Tenement leagues in the capital demand a statutory freeze on residential rents as factory workers crowd into city districts.",
+    "phase": "TERM_1",
+    "kind": "routine",
+    "title": "Urban Rent Relief Bill",
+    "id": "ft4_t1_routine_07"
+  },
+  {
+    "id": "ft4_t1_routine_08",
+    "phase": "TERM_1",
+    "title": "Central Mint Bullion Audit",
+    "kind": "routine",
+    "description": "Merchant guilds request a public, independent inspection of the Central Mint vaults to reaffirm confidence in the Aurelian Crown.",
+    "choices": [
+      {
+        "id": "publish_full_audit",
+        "label": "Publish Open Vault Audit",
+        "summary": "Strengthens savings discipline · Angers populist critics",
+        "deltas": {
+          "approval": -3,
+          "timePreference": -3,
+          "realCapital": 2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "classify_vault_ledgers",
+        "label": "Keep Vault Ledgers Confidential",
+        "summary": "Preserves Cabinet flexibility · Unsettles long-term savers",
+        "deltas": {
+          "approval": 2,
+          "timePreference": 3
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      }
+    ]
+  },
+  {
+    "phase": "TERM_1",
+    "id": "ft4_t1_routine_09",
+    "choices": [
+      {
+        "id": "allow_wage_adjustment",
+        "label": "Decline Bailout & Cut Mining Levies",
+        "summary": "Keeps budget intact · Bitter regional resentment",
+        "deltas": {
+          "approval": -6,
+          "treasuryCash": -15,
+          "realCapital": 2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "subsidize_collieries",
+        "label": "Pay State Colliery Stipends",
+        "summary": "Saves regional votes · Drains treasury reserves",
+        "deltas": {
+          "approval": 6,
+          "treasuryCash": -95,
+          "timePreference": 2
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "title": "Coal Miners' Relief Fund",
+    "kind": "routine",
+    "description": "Falling export prices leave eastern colliery towns on short shifts. Deputies demand a state relief stipend."
+  },
+  {
+    "id": "ft4_t1_routine_10",
+    "choices": [
+      {
+        "id": "lower_machinery_duties",
+        "label": "Abolish Duties on Imported Looms",
+        "summary": "Boosts real productivity · Slight treasury dip",
+        "deltas": {
+          "approval": -2,
+          "treasuryCash": -20,
+          "realCapital": 4,
+          "timePreference": -1
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      },
+      {
+        "id": "state_cloth_contracts",
+        "label": "Guarantee State Cloth Contracts",
+        "summary": "Pleases mill towns · Expensive patronage",
+        "deltas": {
+          "approval": 5,
+          "treasuryCash": -80,
+          "timePreference": 2
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "kind": "routine",
+    "phase": "TERM_1",
+    "description": "Aurelian mills face stiff competition from overseas looms. Mill owners ask for either tax relief or a state purchasing guarantee.",
+    "title": "Textile Guild Modernization"
+  },
+  {
+    "kind": "routine",
+    "choices": [
+      {
+        "id": "let_banks_liquidate",
+        "label": "Allow Orderly Bankruptcy & Liquidation",
+        "summary": "Protects gold reserves · Sharp political outcry",
+        "deltas": {
+          "approval": -7,
+          "realCapital": -1,
+          "timePreference": -2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "bailout_regional_banks",
+        "label": "Extend Treasury Bailout Facility",
+        "summary": "Averts headlines · Costs cash and breeds recklessness",
+        "deltas": {
+          "approval": 5,
+          "treasuryCash": -105,
+          "timePreference": 4
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "id": "ft4_t1_routine_11",
+    "title": "Provincial Bank Liquidity Request",
+    "description": "Two regional banks overextended on speculative land loans beg the Treasury for an emergency gold-backed bailout.",
+    "phase": "TERM_1"
+  },
+  {
+    "id": "ft4_t1_routine_12",
+    "description": "Cabinet ministers propose three new regulatory bureaus to oversee commerce, labor standards, and agricultural pricing.",
+    "choices": [
+      {
+        "id": "freeze_civil_hiring",
+        "label": "Freeze Hiring & Trim Ministries",
+        "summary": "Saves cash · Opposition decries weak governance",
+        "deltas": {
+          "approval": -4,
+          "treasuryCash": 35,
+          "timePreference": -1
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "create_bureaus",
+        "label": "Approve New Regulatory Bureaus",
+        "summary": "Rewards political allies · Permanent fiscal drag",
+        "deltas": {
+          "approval": 4,
+          "treasuryCash": -75,
+          "realCapital": -2,
+          "timePreference": 2
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ],
+    "kind": "routine",
+    "title": "Civil Service Expansion",
+    "phase": "TERM_1"
+  },
+  {
+    "id": "ft4_t1_routine_13",
+    "choices": [
+      {
+        "id": "joint_guild_dredging",
+        "label": "Partner with Merchant Guilds",
+        "summary": "Modest cost · Expands trade capacity",
+        "deltas": {
+          "approval": 1,
+          "treasuryCash": -40,
+          "realCapital": 4
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      },
+      {
+        "id": "defer_dredging",
+        "label": "Defer Dredging to Next Fiscal Year",
+        "summary": "Preserves cash today · Slows port commerce",
+        "deltas": {
+          "approval": -3,
+          "treasuryCash": 10,
+          "realCapital": -3
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ],
+    "kind": "routine",
+    "phase": "TERM_1",
+    "description": "Silt buildup threatens deep-water cargo vessels. Shipping houses offer to split costs if harbor tolls stay capped.",
+    "title": "Port of Valenport Dredging"
+  },
+  {
+    "phase": "TERM_1",
+    "id": "ft4_t1_routine_14",
+    "title": "Pre-Election Public Bread Subsidy",
+    "description": "Coalition whips warn that rival populists are promising cheap bread across every ward and urge an immediate Treasury flour subsidy.",
+    "choices": [
+      {
+        "id": "refuse_bread_handout",
+        "label": "Refuse Electioneering Subsidies",
+        "summary": "Upholds sound finance · Heavy polling penalty",
+        "deltas": {
+          "approval": -8,
+          "timePreference": -2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "fund_bread_subsidy",
+        "label": "Authorize National Flour Subsidy",
+        "summary": "Major approval surge · Drains treasury reserves",
+        "deltas": {
+          "approval": 10,
+          "treasuryCash": -130,
+          "timePreference": 4
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "kind": "routine"
+  },
+  {
+    "title": "Eastern Border Skirmish",
+    "phase": "TERM_1",
+    "choices": [
+      {
+        "id": "fund_full_mobilization",
+        "label": "Fund Full Frontier Mobilization",
+        "summary": "Rallies patriotic unity · Steep cash outlay",
+        "deltas": {
+          "approval": 6,
+          "treasuryCash": -150,
+          "timePreference": 2
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      },
+      {
+        "id": "limited_garrison_defense",
+        "label": "Hold with Existing Garrison & Diplomats",
+        "summary": "Conserves treasury · Press brands Cabinet timid",
+        "deltas": {
+          "approval": -7,
+          "treasuryCash": -45
+        },
+        "conceptTag": "SOUND_MONEY"
+      }
+    ],
+    "kind": "shock",
+    "description": "Neighboring cavalry cross the frontier ridge at dawn. The War Ministry demands an immediate mobilization disbursement.",
+    "id": "ft4_t1_shock_01"
+  },
+  {
+    "phase": "TERM_1",
+    "description": "Early frosts devastate the northern wheat belt. Flour prices jump overnight and crowds gather outside municipal halls.",
+    "id": "ft4_t1_shock_02",
+    "title": "Autumn Harvest Failure",
+    "choices": [
+      {
+        "id": "lift_grain_tariffs",
+        "label": "Eliminate Food Import Duties",
+        "summary": "Lets foreign grain flow in · Slow political payoff",
+        "deltas": {
+          "approval": -4,
+          "treasuryCash": -20,
+          "realCapital": 1
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "emergency_grain_purchase",
+        "label": "Buy Foreign Grain with Treasury Cash",
+        "summary": "Eases street anger · Heavy fiscal hit",
+        "deltas": {
+          "approval": 5,
+          "treasuryCash": -125,
+          "timePreference": 2
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      },
+      {
+        "id": "decree_bread_ceilings",
+        "label": "Decree Maximum Bread Prices",
+        "summary": "Instant applause · Triggers hoarding and shortages",
+        "deltas": {
+          "approval": 4,
+          "blackMarketSeverity": 14,
+          "realCapital": -3
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      }
+    ],
+    "kind": "shock"
+  },
+  {
+    "kind": "shock",
+    "id": "ft4_t1_shock_03",
+    "description": "Continental banking houses present large bundles of Aurelian paper notes at the Central Mint demanding physical gold.",
+    "title": "Foreign Bullion Redemption Surge",
+    "phase": "TERM_1",
+    "choices": [
+      {
+        "id": "honor_gold_redemptions",
+        "label": "Honor Every Note in Full Bullion",
+        "summary": "Protects currency credibility · Shrinks vault reserves",
+        "deltas": {
+          "goldReserves": -140,
+          "approval": -3,
+          "timePreference": -2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "impose_redemption_delay",
+        "label": "Suspend Convertibility Immediately",
+        "summary": "Halts vault drain · Breaks the gold peg",
+        "deltas": {
+          "suspendGold": true,
+          "approval": -2,
+          "timePreference": 8
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      }
+    ]
+  },
+  {
+    "description": "Foreign tariffs and collapsing overseas demand leave Aurelian timber and wool piled high on the Valenport docks.",
+    "phase": "TERM_1",
+    "choices": [
+      {
+        "id": "weather_slump",
+        "label": "Maintain Sound Money & Wait Out Slump",
+        "summary": "Temporary capital drag · Avoids debt trap",
+        "deltas": {
+          "approval": -6,
+          "capitalGrowthPenaltyTurns": 2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "export_bailout",
+        "label": "Buy Unsold Exports with State Funds",
+        "summary": "Protects dockside votes · Expensive inventory glut",
+        "deltas": {
+          "approval": 5,
+          "treasuryCash": -110,
+          "timePreference": 3
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "title": "Global Maritime Trade Slump",
+    "kind": "shock",
+    "id": "ft4_t1_shock_04"
+  },
+  {
+    "description": "Locomotive engineers halt coal and grain trains nationwide, demanding a 20% wage guarantee backed by the Republic.",
+    "phase": "TERM_1",
+    "title": "National Railroad Guild Strike",
+    "kind": "shock",
+    "choices": [
+      {
+        "id": "refuse_rail_concessions",
+        "label": "Refuse State Guarantee & Protect Non-Strikers",
+        "summary": "Preserves budget · Disrupts trade and angers labor",
+        "deltas": {
+          "approval": -7,
+          "realCapital": -2,
+          "timePreference": -1
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "grant_rail_guarantee",
+        "label": "Guarantee Wages from Treasury",
+        "summary": "Restores trains immediately · Steep fiscal burden",
+        "deltas": {
+          "approval": 6,
+          "treasuryCash": -105,
+          "timePreference": 3
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "id": "ft4_t1_shock_05"
+  },
+  {
+    "id": "ft4_t1_shock_06",
+    "title": "Winter Influenza Outbreak",
+    "kind": "shock",
+    "phase": "TERM_1",
+    "description": "A sharp epidemic sweeps industrial wards, overwhelming municipal clinics and idling textile factories.",
+    "choices": [
+      {
+        "id": "fund_emergency_hospitals",
+        "label": "Fund Emergency Municipal Clinics",
+        "summary": "Protects workforce and morale · Significant cost",
+        "deltas": {
+          "approval": 5,
+          "treasuryCash": -90
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      },
+      {
+        "id": "rely_on_charities",
+        "label": "Coordinate Civic & Guild Charities",
+        "summary": "Limits state spending · Harsh press condemnation",
+        "deltas": {
+          "approval": -6,
+          "treasuryCash": -20,
+          "realCapital": -2
+        },
+        "conceptTag": "SOUND_MONEY"
+      }
+    ]
+  },
+  {
+    "id": "ft4_t1_shock_07",
+    "title": "Continental Banking Panic",
+    "phase": "TERM_1",
+    "kind": "shock",
+    "choices": [
+      {
+        "id": "reaffirm_gold_backing",
+        "label": "Reaffirm Unconditional Gold Backing",
+        "summary": "Attracts flight capital · Short-term credit squeeze",
+        "deltas": {
+          "approval": -4,
+          "goldReserves": 50,
+          "capitalGrowthPenaltyTurns": 1,
+          "timePreference": -2
+        },
+        "conceptTag": "SOUND_MONEY"
+      },
+      {
+        "id": "inject_treasury_liquidity",
+        "label": "Backstop Domestic Clearinghouses",
+        "summary": "Calms bankers · Heavy cash drain",
+        "deltas": {
+          "approval": 4,
+          "treasuryCash": -115,
+          "timePreference": 3
+        },
+        "conceptTag": "CANTILLON_EFFECT"
+      }
+    ],
+    "description": "A major foreign clearinghouse collapses, freezing trade credit across the continent and rattling Aurelian merchants."
+  },
+  {
+    "phase": "TERM_1",
+    "title": "Highland Silver & Copper Strike",
+    "id": "ft4_t1_shock_08",
+    "description": "Prospectors uncover rich ore veins in the northern highlands, sparking a rush of private capital and speculators.",
+    "choices": [
+      {
+        "id": "low_royalty_charters",
+        "label": "Grant Secure Private Mining Charters",
+        "summary": "Spurs lasting capital growth · Modest immediate tax",
+        "deltas": {
+          "approval": 2,
+          "realCapital": 6,
+          "treasuryCash": 35,
+          "timePreference": -2
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      },
+      {
+        "id": "nationalize_ore_fields",
+        "label": "Claim Veins as State Monopoly",
+        "summary": "Quick treasury windfall · Chills private investment",
+        "deltas": {
+          "approval": 3,
+          "treasuryCash": 95,
+          "realCapital": -3,
+          "timePreference": 3
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ],
+    "kind": "shock"
+  },
+  {
+    "title": "Total Foreign Credit Embargo",
+    "kind": "crisis",
+    "description": "Overseas banks cut off all letters of credit after missed debt payments. Oil, medicine, and machine parts pile up unpaid in foreign ports.",
+    "choices": [
+      {
+        "id": "repudiate_foreign_debt",
+        "label": "Repudiate Foreign Debt as 'Imperialist'",
+        "summary": "Brief nationalist cheer · Cuts Aurelia off from global capital",
+        "deltas": {
+          "approval": 7,
+          "realCapital": -15,
+          "capitalGrowthPenaltyTurns": 3,
+          "timePreference": 9
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      },
+      {
+        "id": "strip_state_railways",
+        "label": "Pawn National Railways to Foreign Creditors",
+        "summary": "Restores vital imports · Humiliates the regime",
+        "deltas": {
+          "treasuryCash": 140,
+          "approval": -12,
+          "realCapital": -8
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      }
+    ],
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "id": "ft4_t2_crisis_debt_01",
+    "crisisType": "DEBT_SQUEEZE"
+  },
+  {
+    "crisisType": "DEBT_SQUEEZE",
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "title": "Sovereign Insolvency Notice",
+    "id": "ft4_t2_crisis_debt_02",
+    "description": "Interest arrears dwarf quarterly tax collections. Foreign creditors seize two Aurelian merchant vessels in neutral harbors.",
+    "choices": [
+      {
+        "id": "emergency_wealth_seizure",
+        "label": "Levy Emergency Capital Seizure on Merchants",
+        "summary": "Raises cash for creditors · Crushes domestic enterprise",
+        "deltas": {
+          "treasuryCash": 170,
+          "realCapital": -14,
+          "approval": -9,
+          "timePreference": 8
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      },
+      {
+        "id": "defy_creditors",
+        "label": "Defy Creditors & Freeze Overseas Payments",
+        "summary": "Preserves cash · Triggers severe trade contraction",
+        "deltas": {
+          "approval": 3,
+          "realCapital": -12,
+          "capitalGrowthPenaltyTurns": 2
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      }
+    ],
+    "kind": "crisis"
+  },
+  {
+    "description": "Rumors sweep Valenport that the Central Mint holds only paper IOUs. Crowds surround the Mint gates demanding hard coin.",
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "title": "Vaults Stripped to the Floor",
+    "choices": [
+      {
+        "id": "seize_church_guild_gold",
+        "label": "Confiscate Guild & Bank Vault Bullion",
+        "summary": "Restores vault stock by force · Shatters civic order",
+        "deltas": {
+          "goldReserves": 150,
+          "realCapital": -14,
+          "approval": -10,
+          "timePreference": 9
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      },
+      {
+        "id": "seal_mint_permanently",
+        "label": "Declare Paper Notes Permanent Legal Tender",
+        "summary": "Ends gold claims forever · Accelerates flight from currency",
+        "deltas": {
+          "suspendGold": true,
+          "approval": -8,
+          "timePreference": 11
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      }
+    ],
+    "id": "ft4_t2_crisis_gold_01",
+    "kind": "crisis",
+    "crisisType": "GOLD_RUN"
+  },
+  {
+    "description": "Fishing trawlers ferry private gold bars offshore every night as merchants abandon the Aurelian Crown entirely.",
+    "choices": [
+      {
+        "id": "coastal_search_decrees",
+        "label": "Order Naval Searches & Summary Confiscation",
+        "summary": "Recovers some bullion · Paralyzes coastal shipping",
+        "deltas": {
+          "goldReserves": 110,
+          "realCapital": -12,
+          "blackMarketSeverity": 10,
+          "approval": -7
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      },
+      {
+        "id": "abandon_gold_enforcement",
+        "label": "Focus Only on Domestic Paper Circulation",
+        "summary": "Saves naval expense · Currency credibility collapses",
+        "deltas": {
+          "suspendGold": true,
+          "timePreference": 10,
+          "approval": -9
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      }
+    ],
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "crisisType": "GOLD_RUN",
+    "id": "ft4_t2_crisis_gold_02",
+    "kind": "crisis",
+    "title": "Smugglers' Gold Coast"
+  },
+  {
+    "kind": "crisis",
+    "description": "Thousands wait since dawn for flour rations that never arrive. Angry crowds overturn an empty Ministry of Supply truck.",
+    "title": "Bread Riots on Liberty Square",
+    "choices": [
+      {
+        "id": "impose_curfew_rations",
+        "label": "Impose Curfew & Martial Rationing",
+        "summary": "Clears the square · Deepens economic paralysis",
+        "deltas": {
+          "approval": -6,
+          "blackMarketSeverity": 14,
+          "realCapital": -11,
+          "pressCensoredTurns": 2
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "abolish_ration_controls",
+        "label": "Scrap Rationing & Let Prices Skyrocket",
+        "summary": "Brings food back to stalls · Triggers furious street anger",
+        "deltas": {
+          "approval": -14,
+          "blackMarketSeverity": -16,
+          "realCapital": 2
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      }
+    ],
+    "id": "ft4_t2_crisis_shelves_01",
+    "crisisType": "EMPTY_SHELVES",
+    "phase": "AUTHORITARIAN_OVERTIME"
+  },
+  {
+    "kind": "crisis",
+    "id": "ft4_t2_crisis_shelves_02",
+    "description": "Wholesale depots stand padlocked across three provinces; hauliers refuse to burn fuel for worthless official prices.",
+    "choices": [
+      {
+        "id": "nationalize_depots",
+        "label": "Seize Depots Under State Commissars",
+        "summary": "Forces deliveries briefly · Destroys logistics capital",
+        "deltas": {
+          "approval": 4,
+          "treasuryCash": -80,
+          "realCapital": -13,
+          "blackMarketSeverity": 12
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "allow_private_clearing",
+        "label": "Permit Unregulated Private Markets",
+        "summary": "Restores freight · Exposes true hyperinflation",
+        "deltas": {
+          "approval": -12,
+          "blackMarketSeverity": -14
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      }
+    ],
+    "title": "Collapse of the Distribution Guilds",
+    "crisisType": "EMPTY_SHELVES",
+    "phase": "AUTHORITARIAN_OVERTIME"
+  },
+  {
+    "kind": "routine",
+    "id": "ft4_t2_routine_01",
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "title": "The Press Licensing Decree",
+    "description": "Opposition newspapers publish daily photos of empty bakeries and collapsing wage receipts. Your Interior Minister hands you a censorship decree.",
+    "choices": [
+      {
+        "id": "censor_the_press",
+        "label": "Censor the Press & Install State Editors",
+        "summary": "Silences hostile headlines for 3 quarters · Breeds distrust and rumor",
+        "deltas": {
+          "pressCensoredTurns": 3,
+          "approval": 8,
+          "timePreference": 6,
+          "blackMarketSeverity": 6
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "allow_open_press",
+        "label": "Refuse Censorship & Face the Headlines",
+        "summary": "Preserves civic trust · Brutal approval erosion",
+        "deltas": {
+          "approval": -10,
+          "timePreference": -1
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ]
+  },
+  {
+    "kind": "routine",
+    "choices": [
+      {
+        "id": "confiscate_private_gold",
+        "label": "Confiscate Gold & Private Bullion",
+        "summary": "Replenishes vaults and cash · Devastates private capital and trust",
+        "deltas": {
+          "goldReserves": 180,
+          "treasuryCash": 120,
+          "realCapital": -14,
+          "approval": -8,
+          "timePreference": 8
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      },
+      {
+        "id": "respect_private_bullion",
+        "label": "Reject Confiscation & Honor Property",
+        "summary": "Protects remaining capital · Leaves treasury starving",
+        "deltas": {
+          "approval": -5,
+          "treasuryCash": -40
+        },
+        "conceptTag": "SOUND_MONEY"
+      }
+    ],
+    "id": "ft4_t2_routine_02",
+    "title": "Executive Gold Confiscation Order",
+    "description": "With paper notes losing value weekly, citizens hoard gold sovereigns in mattresses and guild safes. The Treasury drafts a mandatory surrender decree.",
+    "phase": "AUTHORITARIAN_OVERTIME"
+  },
+  {
+    "kind": "routine",
+    "description": "Merchants ignore posted price lists. The Ministry of Supply proposes armed Price Police to raid warehouses and enforce strict ration cards.",
+    "choices": [
+      {
+        "id": "deploy_price_police",
+        "label": "Deploy Price Police & Mandatory Rationing",
+        "summary": "Brief populist applause · Shatters supply chains and deepens black markets",
+        "deltas": {
+          "approval": 7,
+          "blackMarketSeverity": 16,
+          "realCapital": -10,
+          "capitalGrowthPenaltyTurns": 2
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "tolerate_street_prices",
+        "label": "Stand Down Inspectors & Let Prices Float",
+        "summary": "Keeps goods moving · Furious street backlash",
+        "deltas": {
+          "approval": -11,
+          "blackMarketSeverity": -10
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      }
+    ],
+    "id": "ft4_t2_routine_03",
+    "title": "Price Police & Rationing Brigades",
+    "phase": "AUTHORITARIAN_OVERTIME"
+  },
+  {
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "choices": [
+      {
+        "id": "suspend_parliament_decree",
+        "label": "Sign Emergency Decree & Forced Patriot Bonds",
+        "summary": "Injects cash and crushes opposition · Catastrophic capital destruction",
+        "deltas": {
+          "treasuryCash": 160,
+          "approval": 6,
+          "realCapital": -15,
+          "timePreference": 10
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      },
+      {
+        "id": "negotiate_with_parliament",
+        "label": "Submit to Parliamentary Oversight",
+        "summary": "Avoids dictatorship · Paralysis drains approval",
+        "deltas": {
+          "approval": -12,
+          "treasuryCash": -50
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ],
+    "title": "The Emergency Decree Act",
+    "description": "Parliament deadlocks over your emergency budget and threatens a vote of no confidence. Advisors urge suspending the chamber and issuing forced labor bonds.",
+    "kind": "routine",
+    "id": "ft4_t2_routine_04"
+  },
+  {
+    "kind": "routine",
+    "choices": [
+      {
+        "id": "seal_capital_borders",
+        "label": "Enact Capital Controls & Border Searches",
+        "summary": "Traps domestic cash · Kills foreign trade and investment",
+        "deltas": {
+          "treasuryCash": 90,
+          "realCapital": -11,
+          "blackMarketSeverity": 10,
+          "timePreference": 7
+        },
+        "conceptTag": "FIAT_TRANSITION"
+      },
+      {
+        "id": "keep_exchanges_open",
+        "label": "Keep Foreign Exchanges Open",
+        "summary": "Preserves trade channels · Gold and cash keep draining",
+        "deltas": {
+          "goldReserves": -90,
+          "treasuryCash": -60,
+          "approval": -5
+        },
+        "conceptTag": "SOUND_MONEY"
+      }
+    ],
+    "title": "Foreign Exchange Exit Controls",
+    "description": "Industrialists are wiring savings abroad and booking passage on outbound steamers. Customs proposes seizing all foreign currency at the border.",
+    "id": "ft4_t2_routine_05",
+    "phase": "AUTHORITARIAN_OVERTIME"
+  },
+  {
+    "description": "Countryside farmers refuse to sell wheat for rapidly depreciating paper notes. The Interior Ministry offers to send requisitioning trucks into the provinces.",
+    "title": "Grain Requisitioning Columns",
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "choices": [
+      {
+        "id": "requisition_farm_grain",
+        "label": "Send State Requisitioning Columns",
+        "summary": "Feeds city wards briefly · Ruins next season's planting",
+        "deltas": {
+          "approval": 6,
+          "realCapital": -12,
+          "blackMarketSeverity": 12,
+          "timePreference": 8
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "pay_gold_for_wheat",
+        "label": "Pay Farmers in Mint Bullion",
+        "summary": "Keeps farms productive · Rapidly empties vault gold",
+        "deltas": {
+          "goldReserves": -120,
+          "approval": 2,
+          "blackMarketSeverity": -6
+        },
+        "conceptTag": "SOUND_MONEY"
+      }
+    ],
+    "kind": "routine",
+    "id": "ft4_t2_routine_06"
+  },
+  {
+    "description": "Public fury over rising prices nears a boiling point. State prosecutors want to arrest prominent Valenport grain merchants for 'economic sabotage.'",
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "title": "Show Trial of the 'Speculators'",
+    "id": "ft4_t2_routine_07",
+    "kind": "routine",
+    "choices": [
+      {
+        "id": "stage_speculator_trials",
+        "label": "Arrest Guild Leaders & Seize Warehouses",
+        "summary": "Diverts public rage · Terrifies every remaining merchant",
+        "deltas": {
+          "approval": 9,
+          "treasuryCash": 75,
+          "realCapital": -12,
+          "blackMarketSeverity": 10
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "dismiss_show_trials",
+        "label": "Reject Political Arrests",
+        "summary": "Protects rule of law · Street crowds turn on Cabinet",
+        "deltas": {
+          "approval": -9,
+          "timePreference": -1
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ]
+  },
+  {
+    "description": "Workers abandon factories to trade on the black market while owners shutter plants. Advisors propose forbidding workers from quitting or firms from closing.",
+    "kind": "routine",
+    "title": "Mandatory Wage & Factory Freeze",
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "id": "ft4_t2_routine_08",
+    "choices": [
+      {
+        "id": "decree_labor_conscription",
+        "label": "Freeze Wages & Conscript Factory Labor",
+        "summary": "Forces wheels to turn · Destroys morale and productivity",
+        "deltas": {
+          "approval": -6,
+          "treasuryCash": 60,
+          "realCapital": -13,
+          "timePreference": 9
+        },
+        "conceptTag": "PRICE_CONTROLS"
+      },
+      {
+        "id": "allow_factory_closures",
+        "label": "Permit Voluntary Closures & Wage Renegotiation",
+        "summary": "Preserves remaining capital · Sharp unemployment spike",
+        "deltas": {
+          "approval": -10,
+          "realCapital": -3
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ]
+  },
+  {
+    "kind": "routine",
+    "id": "ft4_t2_routine_09",
+    "title": "Radio Broadcast Monopoly",
+    "choices": [
+      {
+        "id": "seize_all_broadcasts",
+        "label": "Censor Airwaves & Issue Official Optimism",
+        "summary": "Masks crisis for 3 quarters · Deepens public cynicism",
+        "deltas": {
+          "pressCensoredTurns": 3,
+          "approval": 7,
+          "timePreference": 6,
+          "treasuryCash": -40
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      },
+      {
+        "id": "leave_radio_free",
+        "label": "Leave Independent Stations Unchecked",
+        "summary": "Avoids censorship costs · Approval plunges",
+        "deltas": {
+          "approval": -9
+        },
+        "conceptTag": "TIME_PREFERENCE"
+      }
+    ],
+    "description": "Independent civic broadcasts mock official price indices. The Propaganda Office requests total control of all airwaves and printing presses.",
+    "phase": "AUTHORITARIAN_OVERTIME"
+  },
+  {
+    "phase": "AUTHORITARIAN_OVERTIME",
+    "description": "Voluntary bond auctions have failed completely. The Treasury proposes deducting 25% of all bank deposits into non-redeemable Republic Victory Certificates.",
+    "title": "Forced Patriotic Savings Levy",
+    "id": "ft4_t2_routine_10",
+    "choices": [
+      {
+        "id": "seize_bank_deposits",
+        "label": "Convert Private Deposits into State Bonds",
+        "summary": "Fills treasury overnight · Wipes out middle-class savings",
+        "deltas": {
+          "treasuryCash": 180,
+          "approval": -12,
+          "realCapital": -14,
+          "timePreference": 12
+        },
+        "conceptTag": "DEBT_SLAVERY"
+      },
+      {
+        "id": "abandon_forced_levy",
+        "label": "Spare Private Bank Accounts",
+        "summary": "Prevents bank riots · Leaves fiscal hole wide open",
+        "deltas": {
+          "treasuryCash": -70,
+          "approval": -4
+        },
+        "conceptTag": "SOUND_MONEY"
+      }
+    ],
+    "kind": "routine"
+  }
+]
