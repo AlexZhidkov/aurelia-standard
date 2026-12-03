@@ -45,6 +45,30 @@ export const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
     approvalBaseDrift: 0,
     overtimeDecayEscalation: 0,
     allowWinState: true,
+    useStartOfTurnCapitalForBudget: false,
+    upkeepBaseCapital: 100,
+    upkeepCapitalScale: 0,
+    taxLowBonusThreshold: 0,
+    taxLowApprovalBonusPerPct: 0,
+    taxLowTimePrefBonusPerPct: 0,
+    taxTimePrefStart: 20,
+    taxTimePrefLinear: 0.3,
+    taxTimePrefQuadratic: 0,
+    taxPainStart: 25,
+    taxPainLinear: 0.5,
+    taxPainQuadratic: 0,
+    soundMoneyApprovalBonus: 0,
+    soundMoneyMinGrowth: 0,
+    soundMoneyMaxInflation: 0,
+    printFatigueMode: "legacy",
+    printApprovalCap: 12,
+    printVolumeScale: 1,
+    printTurnAttenuation: 1,
+    printSupplyFatigueScale: 0,
+    allowSoundMoneyWin: false,
+    winMaxMoneySupply: 1000,
+    winMinRealCapital: 100,
+    winMaxBlackMarket: 5,
   },
   "fiat-trap-4y": {
     id: "fiat-trap-4y",
@@ -62,6 +86,30 @@ export const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
     approvalBaseDrift: -1.5,
     overtimeDecayEscalation: 0.03,
     allowWinState: false,
+    useStartOfTurnCapitalForBudget: true,
+    upkeepBaseCapital: 100,
+    upkeepCapitalScale: 0.5,
+    taxLowBonusThreshold: 16,
+    taxLowApprovalBonusPerPct: 0.25,
+    taxLowTimePrefBonusPerPct: 0.15,
+    taxTimePrefStart: 16,
+    taxTimePrefLinear: 0.35,
+    taxTimePrefQuadratic: 0.01,
+    taxPainStart: 16,
+    taxPainLinear: 0.5,
+    taxPainQuadratic: 0.02,
+    soundMoneyApprovalBonus: 1.5,
+    soundMoneyMinGrowth: 0.5,
+    soundMoneyMaxInflation: 0.06,
+    printFatigueMode: "convex_fatigue",
+    printApprovalCap: 8,
+    printVolumeScale: 150,
+    printTurnAttenuation: 0.65,
+    printSupplyFatigueScale: 0.002,
+    allowSoundMoneyWin: true,
+    winMaxMoneySupply: 1000,
+    winMinRealCapital: 100,
+    winMaxBlackMarket: 5,
   },
 };
 
@@ -110,6 +158,8 @@ export function createInitialRunState(
     },
     flags: {
       goldStandardActive: true,
+      goldStandardEverSuspended: false,
+      printTurnsCount: 0,
       priceControlsTurnsLeft: 0,
       blackMarketSeverity: 0,
       capitalGrowthPenaltyTurns: 0,
@@ -129,6 +179,7 @@ export function createInitialRunState(
         taxRate: 15,
         moneyPrinted: 0,
         loanTaken: 0,
+        debtRepaid: 0,
         taxRevenue: 150,
         inflationRate: 0,
         realCapital: 100,
@@ -170,6 +221,7 @@ export interface QuarterlyBudgetInput {
   choiceDeltas?: PolicyDeltas;
   taxRate: number;
   moneyPrinted: number;
+  debtRepaid?: number;
   suspendGold?: boolean;
   takeForeignLoan?: boolean;
 }
@@ -179,6 +231,7 @@ export interface QuarterlyBudgetProjection {
   projectedTaxRevenue: number;
   fixedUpkeep: number;
   debtInterest: number;
+  debtRepaid: number;
   policyDelta: number;
   quantitativeEasing: number;
   internationalBankLoan: number;
@@ -247,6 +300,7 @@ export function projectQuarterlyBudget(
   run: GameRun,
   input: QuarterlyBudgetInput,
 ): QuarterlyBudgetProjection {
+  const config = getScenarioConfig(run.scenarioId);
   const deltas = input.choiceDeltas ?? {};
   const effectiveRealCapital = Math.max(0, run.vars.realCapital + (deltas.realCapital ?? 0));
   const effectiveGoldReserves = Math.max(0, run.vars.goldReserves + (deltas.goldReserves ?? 0));
@@ -261,9 +315,39 @@ export function projectQuarterlyBudget(
   const quantitativeEasing = clamp(Math.round(input.moneyPrinted), 0, maxMoneyPrint);
 
   const currentTreasuryCash = run.vars.treasuryCash;
-  const projectedTaxRevenue = (effectiveRealCapital * clampedTaxRate) / 10;
-  const fixedUpkeep = BASE_UPKEEP;
+  const taxCapitalBase = config.useStartOfTurnCapitalForBudget
+    ? run.vars.realCapital
+    : effectiveRealCapital;
+  const projectedTaxRevenue = (taxCapitalBase * clampedTaxRate) / 10;
+  const fixedUpkeep =
+    BASE_UPKEEP +
+    Math.round(
+      Math.max(0, run.vars.realCapital - config.upkeepBaseCapital) * config.upkeepCapitalScale,
+    );
   const debtInterest = run.vars.foreignDebt * DEBT_QUARTERLY_RATE;
+  const debtRepaid = input.debtRepaid ?? 0;
+  if (
+    !Number.isFinite(debtRepaid) ||
+    debtRepaid < 0 ||
+    debtRepaid > run.vars.foreignDebt
+  ) {
+    throw new Error(
+      `Invalid debtRepaid (${debtRepaid}): must be between 0 and foreignDebt (${run.vars.foreignDebt}).`,
+    );
+  }
+  if (
+    debtRepaid > 0 &&
+    debtRepaid % 50 !== 0 &&
+    debtRepaid !== run.vars.foreignDebt
+  ) {
+    throw new Error(
+      `Invalid debtRepaid (${debtRepaid}): must be a multiple of 50 or exact remaining foreignDebt (${run.vars.foreignDebt}).`,
+    );
+  }
+  if (input.takeForeignLoan && debtRepaid > 0) {
+    throw new Error("Cannot simultaneously take a foreign loan and repay foreign debt in the same turn.");
+  }
+
   const foreignLoanAvailable = isForeignLoanAvailable(debtInterest, projectedTaxRevenue);
   const internationalBankLoan =
     input.takeForeignLoan && foreignLoanAvailable ? FOREIGN_LOAN_AMOUNT : 0;
@@ -276,7 +360,8 @@ export function projectQuarterlyBudget(
     quantitativeEasing +
     internationalBankLoan -
     fixedUpkeep -
-    debtInterest;
+    debtInterest -
+    debtRepaid;
   const projectedEndOfTurnTreasury = Math.abs(rawProjected) < 1e-9 ? 0 : rawProjected;
   const isFunded = projectedEndOfTurnTreasury >= 0;
   const shortfall = isFunded ? 0 : -projectedEndOfTurnTreasury;
@@ -286,6 +371,7 @@ export function projectQuarterlyBudget(
     projectedTaxRevenue,
     fixedUpkeep,
     debtInterest,
+    debtRepaid,
     policyDelta,
     quantitativeEasing,
     internationalBankLoan,
@@ -358,6 +444,23 @@ export function computeSocietyGrade(score: number): SocietyGrade {
   return "F";
 }
 
+export function passesSoundMoneyMandateGate(
+  vars: EconomicVars,
+  flags: GameFlags,
+  config: ScenarioConfig,
+): boolean {
+  return (
+    flags.goldStandardActive === true &&
+    flags.goldStandardEverSuspended === false &&
+    flags.printTurnsCount === 0 &&
+    vars.moneySupply <= config.winMaxMoneySupply &&
+    vars.foreignDebt === 0 &&
+    vars.realCapital >= config.winMinRealCapital &&
+    flags.priceControlsTurnsLeft === 0 &&
+    flags.blackMarketSeverity <= config.winMaxBlackMarket
+  );
+}
+
 export function computeFinalScore(vars: EconomicVars, flags: GameFlags): number {
   const soundMoneyScore =
     (flags.goldStandardActive ? 40 : 0) +
@@ -379,6 +482,7 @@ export function resolveTurn(
     choiceDeltas: decision.choiceDeltas,
     taxRate: decision.taxRate,
     moneyPrinted: decision.moneyPrinted,
+    debtRepaid: decision.debtRepaid,
     suspendGold: decision.emergencyActions.suspendGold,
     takeForeignLoan: decision.emergencyActions.takeForeignLoan,
   });
@@ -412,10 +516,6 @@ export function resolveTurn(
       deltas.capitalGrowthPenaltyTurns,
     );
   }
-  if (deltas.suspendGold && flags.goldStandardActive) {
-    flags.goldStandardActive = false;
-    tags.add("FIAT_TRANSITION");
-  }
   if (deltas.pressCensoredTurns && deltas.pressCensoredTurns > 0) {
     flags.pressCensoredTurns = Math.max(
       flags.pressCensoredTurns ?? 0,
@@ -426,8 +526,9 @@ export function resolveTurn(
     tags.add(decision.choiceConceptTag);
   }
 
-  if (decision.emergencyActions.suspendGold && flags.goldStandardActive) {
+  if ((deltas.suspendGold || decision.emergencyActions.suspendGold) && flags.goldStandardActive) {
     flags.goldStandardActive = false;
+    flags.goldStandardEverSuspended = true;
     tags.add("FIAT_TRANSITION");
   }
 
@@ -447,8 +548,9 @@ export function resolveTurn(
   // Step 1: Fiscal Collection & Debt Service
   const taxRevenue = budget.projectedTaxRevenue;
   const debtInterest = budget.debtInterest;
+  const debtRepaid = budget.debtRepaid;
   vars.treasuryCash = budget.projectedEndOfTurnTreasury;
-  vars.foreignDebt += loanTaken;
+  vars.foreignDebt = Math.max(0, vars.foreignDebt + loanTaken - debtRepaid);
 
   if (vars.foreignDebt > 0 && debtInterest > taxRevenue * 0.5) {
     tags.add("DEBT_SLAVERY");
@@ -457,9 +559,24 @@ export function resolveTurn(
   // Step 2: Cantillon Delay Queue
   const queue = run.cantillonQueue.map((item) => ({ ...item }));
   if (moneyPrinted > 0) {
+    const priorPrintTurns = flags.printTurnsCount;
+    const priorExcessSupply = Math.max(0, vars.moneySupply - 1000);
+    let printApprovalGain: number;
+    if (config.printFatigueMode === "legacy") {
+      printApprovalGain = Math.min(config.printApprovalCap, moneyPrinted / 30);
+    } else {
+      const rawPrintGain =
+        config.printApprovalCap * (1 - Math.exp(-moneyPrinted / config.printVolumeScale));
+      const fatigueMultiplier =
+        Math.pow(config.printTurnAttenuation, priorPrintTurns) /
+        (1 + config.printSupplyFatigueScale * (priorExcessSupply + 0.5 * moneyPrinted));
+      printApprovalGain = Math.min(config.printApprovalCap, rawPrintGain * fatigueMultiplier);
+    }
+
+    vars.approval += printApprovalGain;
+    flags.printTurnsCount += 1;
     vars.moneySupply += moneyPrinted;
     queue.push({ dueTurn: turn + config.cantillonLagTurns, moneyAdded: moneyPrinted });
-    vars.approval += Math.min(12, moneyPrinted / 30);
     tags.add("CANTILLON_EFFECT");
   }
 
@@ -502,10 +619,17 @@ export function resolveTurn(
   }
 
   // Step 4: Time Preference & Real Capital (Austrian Core)
+  const deltaTp = Math.max(0, taxRate - config.taxTimePrefStart);
+  const deltaLow = Math.max(0, config.taxLowBonusThreshold - taxRate);
+  const taxTimePrefDelta =
+    config.taxTimePrefLinear * deltaTp +
+    config.taxTimePrefQuadratic * deltaTp * deltaTp -
+    config.taxLowTimePrefBonusPerPct * deltaLow;
+
   vars.timePreference = clamp(
     vars.timePreference +
       visibleInflation * config.timePreferenceInflationScale +
-      Math.max(0, (taxRate - 20) * 0.3) -
+      taxTimePrefDelta -
       (flags.goldStandardActive ? 1.5 : 0),
     5,
     100,
@@ -549,12 +673,28 @@ export function resolveTurn(
     flags.pressCensoredTurns = (flags.pressCensoredTurns ?? 0) - 1;
   }
 
+  const deltaAp = Math.max(0, taxRate - config.taxPainStart);
+  const taxApprovalDelta =
+    config.taxLowApprovalBonusPerPct * deltaLow -
+    (config.taxPainLinear * deltaAp + config.taxPainQuadratic * deltaAp * deltaAp);
+
+  const earnsSoundMoneyDividend =
+    config.soundMoneyApprovalBonus > 0 &&
+    flags.goldStandardActive &&
+    capitalGrowth >= config.soundMoneyMinGrowth &&
+    visibleInflation <= config.soundMoneyMaxInflation;
+  const growthApprovalDelta = earnsSoundMoneyDividend
+    ? config.soundMoneyApprovalBonus
+    : capitalGrowth > 0
+      ? config.approvalGrowthBonus
+      : -3;
+
   vars.approval = clamp(
     vars.approval -
-      visibleInflation * config.approvalInflationScale -
-      Math.max(0, (taxRate - 25) * 0.5) -
+      visibleInflation * config.approvalInflationScale +
+      taxApprovalDelta -
       flags.blackMarketSeverity * 0.3 +
-      (capitalGrowth > 0 ? config.approvalGrowthBonus : -3) +
+      growthApprovalDelta +
       effectiveBaseDrift,
     0,
     100,
@@ -580,17 +720,21 @@ export function resolveTurn(
       status = "REGIME_COLLAPSE";
       endReason = status;
     }
-  } else if ((turn === 16 || turn === maxTurns) && vars.approval < 50) {
+  } else if ((turn === 16 || turn === config.term1MaxTurns || turn === maxTurns) && vars.approval < 50) {
     status = "ELECTION_LOST";
     endReason = status;
-  } else if (turn === config.term1MaxTurns && config.overtimeMaxTurns !== null) {
-    phase = "AUTHORITARIAN_OVERTIME";
-    maxTurns = config.overtimeMaxTurns;
-  } else if (turn >= maxTurns && config.allowWinState) {
-    // Step 7: Win Condition & Grading
-    status = "WON";
-    endReason = "WON";
-    tags.add("SOUND_MONEY");
+  } else if (turn === config.term1MaxTurns || turn === maxTurns) {
+    const isWon =
+      (config.allowSoundMoneyWin && passesSoundMoneyMandateGate(vars, flags, config)) ||
+      (!config.allowSoundMoneyWin && config.overtimeMaxTurns === null && config.allowWinState);
+    if (isWon) {
+      status = "WON";
+      endReason = "WON";
+      tags.add("SOUND_MONEY");
+    } else if (config.overtimeMaxTurns !== null) {
+      phase = "AUTHORITARIAN_OVERTIME";
+      maxTurns = config.overtimeMaxTurns;
+    }
   }
 
   if (status !== "ACTIVE") {
@@ -605,6 +749,7 @@ export function resolveTurn(
     taxRate,
     moneyPrinted,
     loanTaken,
+    debtRepaid,
     taxRevenue,
     inflationRate: visibleInflation,
     realCapital: vars.realCapital,
@@ -664,6 +809,7 @@ export function resolveSovereignDefault(
     taxRate: lastEntry?.taxRate ?? 15,
     moneyPrinted: 0,
     loanTaken: 0,
+    debtRepaid: 0,
     taxRevenue: lastEntry?.taxRevenue ?? 0,
     inflationRate: lastEntry?.inflationRate ?? 0,
     realCapital: vars.realCapital,
@@ -757,6 +903,53 @@ export function classifyRegime(run: GameRun): RegimeKey {
   return "gold_calm";
 }
 
+export interface MandateReadinessIndicators {
+  capitalStatus: "Expanding / Intact" | "Eroding" | "Contracting Severely";
+  marketStatus: "Clear" | "Informal Leakage" | "Shelves Strained";
+  pricePressure: "Stable" | "Street Prices Heating Up";
+  bullionStatus: "Backed" | "Bullion Thinning" | "Convertibility Suspended";
+}
+
+/**
+ * Classifies Mandate-integrity and crisis danger states qualitatively without exposing raw hidden metrics.
+ */
+export function getMandateReadinessIndicators(run: GameRun): MandateReadinessIndicators {
+  const config = getScenarioConfig(run.scenarioId);
+  const { vars, flags } = run;
+  const lastInflation = getLastVisibleInflation(run);
+
+  const capitalStatus: MandateReadinessIndicators["capitalStatus"] =
+    vars.realCapital >= config.winMinRealCapital
+      ? "Expanding / Intact"
+      : vars.realCapital >= 45
+        ? "Eroding"
+        : "Contracting Severely";
+
+  const marketStatus: MandateReadinessIndicators["marketStatus"] =
+    flags.priceControlsTurnsLeft > 0 || flags.blackMarketSeverity > 15
+      ? "Shelves Strained"
+      : flags.blackMarketSeverity > config.winMaxBlackMarket
+        ? "Informal Leakage"
+        : "Clear";
+
+  const pricePressure: MandateReadinessIndicators["pricePressure"] =
+    lastInflation > 0.08 ? "Street Prices Heating Up" : "Stable";
+
+  const bullionStatus: MandateReadinessIndicators["bullionStatus"] =
+    !flags.goldStandardActive || flags.goldStandardEverSuspended
+      ? "Convertibility Suspended"
+      : vars.goldReserves < vars.moneySupply * 0.55
+        ? "Bullion Thinning"
+        : "Backed";
+
+  return {
+    capitalStatus,
+    marketStatus,
+    pricePressure,
+    bullionStatus,
+  };
+}
+
 export function formatTurnCalendar(turn: number, maxTurns: number): {
   year: number;
   quarter: number;
@@ -770,14 +963,6 @@ export function formatTurnCalendar(turn: number, maxTurns: number): {
   const quartersToElection = Math.max(0, nextElectionTurn - turn);
   return { year, quarter, quartersToElection, electionNumber };
 }
-
-export const MILD_APPROVAL_LOSS_LABELS = [
-  "Costs political capital",
-  "Voter backlash risk",
-  "Tests public patience",
-  "Strains public support",
-  "Risks polling dip",
-] as const;
 
 interface SignedDeltaSpec {
   strongThreshold: number;
@@ -819,7 +1004,17 @@ export function formatChoiceTreasuryDelta(deltas: PolicyDeltas): string {
 }
 
 /**
- * Formats non-fiscal policy deltas into qualitative, number-free Keynesian/socialist
+ * Formats the exact signed Approval impact of a policy choice.
+ */
+export function formatChoiceApprovalDelta(deltas: PolicyDeltas): string {
+  const amount = Math.round(deltas.approval ?? 0);
+  if (amount > 0) return `Approval +${amount}`;
+  if (amount < 0) return `Approval ${amount}`;
+  return "Approval 0";
+}
+
+/**
+ * Formats hidden non-fiscal, non-approval policy deltas into qualitative, number-free
  * briefing tags with mild and strong magnitude tiers.
  */
 export function formatChoiceSummary(
@@ -836,16 +1031,6 @@ export function formatChoiceSummary(
   }
 
   const signedSpecs: Array<[number | undefined, SignedDeltaSpec]> = [
-    [
-      deltas.approval,
-      {
-        strongThreshold: 8,
-        mildPos: "Builds popular mandate",
-        strongPos: "Surging popular mandate",
-        mildNeg: MILD_APPROVAL_LOSS_LABELS,
-        strongNeg: "Severe working-class backlash",
-      },
-    ],
     [
       deltas.realCapital,
       {

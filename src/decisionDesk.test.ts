@@ -125,9 +125,10 @@ describe("renderActiveDesk", () => {
       const html = renderActiveDesk(run, makeControls(run));
 
       expect(html).toContain("Treasury -90");
-      expect(html).toContain("Builds popular mandate");
       expect(html).toContain("Treasury +10");
-      expect(html).toContain("Costs political capital");
+      expect(html).toContain("Maintains policy consensus");
+      expect(html).not.toContain("Builds popular mandate");
+      expect(html).not.toContain("Costs political capital");
       expect(html).toContain("Treasury 0");
       expect(html).toContain("Boosts economic capacity");
     }

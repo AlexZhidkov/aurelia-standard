@@ -28,6 +28,35 @@ export interface ScenarioConfig {
   approvalBaseDrift: number;
   overtimeDecayEscalation: number;
   allowWinState: boolean;
+  // Budget & Upkeep
+  useStartOfTurnCapitalForBudget: boolean;
+  upkeepBaseCapital: number;
+  upkeepCapitalScale: number;
+  // Convex Tax Curve
+  taxLowBonusThreshold: number;
+  taxLowApprovalBonusPerPct: number;
+  taxLowTimePrefBonusPerPct: number;
+  taxTimePrefStart: number;
+  taxTimePrefLinear: number;
+  taxTimePrefQuadratic: number;
+  taxPainStart: number;
+  taxPainLinear: number;
+  taxPainQuadratic: number;
+  // Sound-Money Dividend
+  soundMoneyApprovalBonus: number;
+  soundMoneyMinGrowth: number;
+  soundMoneyMaxInflation: number;
+  // Printing Fatigue
+  printFatigueMode: "legacy" | "convex_fatigue";
+  printApprovalCap: number;
+  printVolumeScale: number;
+  printTurnAttenuation: number;
+  printSupplyFatigueScale: number;
+  // Turn 16 Win Gate
+  allowSoundMoneyWin: boolean;
+  winMaxMoneySupply: number;
+  winMinRealCapital: number;
+  winMaxBlackMarket: number;
 }
 
 export type SocietyGrade = "S" | "A" | "B" | "C" | "D" | "F";
@@ -70,6 +99,8 @@ export interface EconomicVars {
 
 export interface GameFlags {
   goldStandardActive: boolean;
+  goldStandardEverSuspended: boolean;
+  printTurnsCount: number;
   priceControlsTurnsLeft: number;
   blackMarketSeverity: number;
   capitalGrowthPenaltyTurns: number;
@@ -92,6 +123,7 @@ export interface TurnHistoryEntry {
   taxRate: number;
   moneyPrinted: number;
   loanTaken: number;
+  debtRepaid: number;
   taxRevenue: number;
   inflationRate: number;
   realCapital: number;
@@ -179,6 +211,7 @@ export interface TurnDecisionInput {
   choiceConceptTag?: ConceptTag;
   taxRate: number;
   moneyPrinted: number;
+  debtRepaid?: number;
   emergencyActions: EmergencyActions;
 }
 

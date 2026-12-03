@@ -25,6 +25,8 @@ describe("describePostMortemVerdict", () => {
       finalGrade: "S",
       flags: {
         goldStandardActive: true,
+        goldStandardEverSuspended: false,
+        printTurnsCount: 0,
         priceControlsTurnsLeft: 0,
         blackMarketSeverity: 0,
         capitalGrowthPenaltyTurns: 0,
@@ -147,6 +149,7 @@ function makeHistory(turns: number): TurnHistoryEntry[] {
     taxRate: 15,
     moneyPrinted: 0,
     loanTaken: 0,
+    debtRepaid: 0,
     taxRevenue: 150,
     inflationRate: 0.02 * i,
     realCapital: 100 - i,
