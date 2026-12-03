@@ -1,4 +1,8 @@
-import type { QuarterlyBudgetProjection, TurnFundability } from "../../src/engine.ts";
+import type {
+  MandateReadinessIndicators,
+  QuarterlyBudgetProjection,
+  TurnFundability,
+} from "../../src/engine.ts";
 import type {
   CrisisType,
   EventKind,
@@ -35,6 +39,7 @@ export interface UIObservation {
   lastTaxRate: number;
   lastVisibleInflation: number;
   regime: RegimeKey;
+  mandateReadiness: MandateReadinessIndicators;
   event: {
     id: string;
     kind: EventKind;
@@ -49,6 +54,7 @@ export interface UIObservation {
     moneyPrinted: number;
     suspendGold?: boolean;
     takeForeignLoan?: boolean;
+    debtRepaid?: number;
   }) => QuarterlyBudgetProjection;
 }
 
@@ -58,6 +64,7 @@ export interface AgentAction {
   moneyPrinted: number;
   suspendGold?: boolean;
   takeForeignLoan?: boolean;
+  debtRepaid?: number;
   enactPriceControls?: boolean;
 }
 

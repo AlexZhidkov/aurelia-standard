@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "sim:export": "node scripts/exportEvents.ts",
-    "sim:baseline": "node scripts/simulate.ts --seeds 1..1000"
+    "sim:baseline": "node scripts/simulate.ts --seeds 1..1000",
+    "sim:sweep": "node scripts/sweep.ts"
   },
   "dependencies": {
     "firebase": "^11.4.0"

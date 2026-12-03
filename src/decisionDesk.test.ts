@@ -214,12 +214,12 @@ describe("renderActiveDesk", () => {
         takeForeignLoan: true, // +300
       }),
     );
-    // 150 + 250 - 120 - 10 + 10 + 100 + 300 = 680
+    // 150 + 250 - 133 - 10 + 10 + 100 + 300 = 667
     expect(updatedHtml).toContain("Projected Tax Revenue (25%)");
     expect(updatedHtml).toContain("+250");
     expect(updatedHtml).toContain("+100");
     expect(updatedHtml).toContain("+300");
-    expect(updatedHtml).toContain("680");
+    expect(updatedHtml).toContain("667");
   });
 
   it("flags shortfall and disables Enact Policy & Advance Turn when Projected End-of-Turn Treasury < 0, and re-enables when funded", () => {
@@ -227,26 +227,26 @@ describe("renderActiveDesk", () => {
     run.vars.treasuryCash = 20;
     run.vars.realCapital = 100;
 
-    // c-spend (-90), tax 15% (+150), upkeep -120 -> 20 + 150 - 120 - 90 = -40
+    // c-spend (-90), tax 15% (+150), upkeep -133 -> 20 + 150 - 133 - 90 = -53
     const deficitHtml = renderActiveDesk(run, makeControls(run, { selectedChoiceId: "c-spend" }));
     expect(deficitHtml).toContain('role="alert"');
-    expect(deficitHtml).toContain("shortfall of 40");
+    expect(deficitHtml).toContain("shortfall of 53");
     expect(deficitHtml).toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
 
-    // 1) Switching to cheaper choice c-windfall (+10) -> 20 + 150 - 120 + 10 = 60
+    // 1) Switching to cheaper choice c-windfall (+10) -> 20 + 150 - 133 + 10 = 47
     const cheaperHtml = renderActiveDesk(run, makeControls(run, { selectedChoiceId: "c-windfall" }));
     expect(cheaperHtml).not.toContain('role="alert"');
     expect(cheaperHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
 
-    // 2) Raising taxes to 20% (+200) -> 20 + 200 - 120 - 90 = 10
+    // 2) Raising taxes to 21% (+210) -> 20 + 210 - 133 - 90 = 7
     const taxHtml = renderActiveDesk(
       run,
-      makeControls(run, { selectedChoiceId: "c-spend", taxRate: 20 }),
+      makeControls(run, { selectedChoiceId: "c-spend", taxRate: 21 }),
     );
     expect(taxHtml).not.toContain('role="alert"');
     expect(taxHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
 
-    // 3) Taking International Bank Loan (+300) -> 260
+    // 3) Taking International Bank Loan (+300) -> 247
     const loanHtml = renderActiveDesk(
       run,
       makeControls(run, { selectedChoiceId: "c-spend", takeForeignLoan: true }),
@@ -254,10 +254,10 @@ describe("renderActiveDesk", () => {
     expect(loanHtml).not.toContain('role="alert"');
     expect(loanHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
 
-    // 4) Enabling QE + printing 50 -> 10
+    // 4) Enabling QE + printing 60 -> 7
     const qeHtml = renderActiveDesk(
       run,
-      makeControls(run, { selectedChoiceId: "c-spend", suspendGold: true, moneyPrinted: 50 }),
+      makeControls(run, { selectedChoiceId: "c-spend", suspendGold: true, moneyPrinted: 60 }),
     );
     expect(qeHtml).not.toContain('role="alert"');
     expect(qeHtml).not.toMatch(/<button[^>]*id="advance-turn-btn"[^>]*disabled/);
@@ -350,11 +350,11 @@ describe("renderActiveDesk", () => {
     expect(getDebtRepaymentOptions(30)).toEqual([0, 30]);
 
     const run = makeActiveRun("fiat-trap-4y");
-    run.vars.treasuryCash = 200;
+    run.vars.treasuryCash = 215;
     run.vars.realCapital = 100;
     run.vars.foreignDebt = 125; // 4% = 5 interest
 
-    // c-spend (-90), tax 15% (+150), upkeep -120, interest -5, debtRepaid -125 => 200 + 150 - 120 - 5 - 90 - 125 = 10
+    // c-spend (-90), tax 15% (+150), upkeep -133, interest -5, debtRepaid -125 => 215 + 150 - 133 - 5 - 90 - 125 = 12
     const html = renderActiveDesk(
       run,
       makeControls(run, { selectedChoiceId: "c-spend", debtRepaid: 125 }),
@@ -362,7 +362,7 @@ describe("renderActiveDesk", () => {
     expect(html).toContain('data-budget-row="debt-repayment"');
     expect(html).toContain("Foreign Debt Repayment");
     expect(html).toContain("-125");
-    expect(html).toContain(">10<");
+    expect(html).toContain(">12<");
   });
 
   it("displays Repay Foreign Debt control only when foreignDebt > 0 and prevents overdrawing Treasury", () => {
@@ -373,11 +373,11 @@ describe("renderActiveDesk", () => {
     expect(noDebtHtml).not.toContain('id="repay-debt-inc"');
 
     const debtRun = makeActiveRun("fiat-trap-4y");
-    debtRun.vars.treasuryCash = 100;
+    debtRun.vars.treasuryCash = 115;
     debtRun.vars.realCapital = 100;
     debtRun.vars.foreignDebt = 125; // 4% = 5 interest
-    // c-spend (-90), tax 15% (+150), upkeep -120, interest -5 => 100 + 150 - 120 - 5 - 90 = 35 before repayment
-    // Even 50 would overdraw (35 - 50 = -15), so #repay-debt-inc must be disabled at 0
+    // c-spend (-90), tax 15% (+150), upkeep -133, interest -5 => 115 + 150 - 133 - 5 - 90 = 37 before repayment
+    // Even 50 would overdraw (37 - 50 = -13), so #repay-debt-inc must be disabled at 0
     const tightHtml = renderActiveDesk(
       debtRun,
       makeControls(debtRun, { selectedChoiceId: "c-spend", debtRepaid: 0 }),
@@ -388,8 +388,8 @@ describe("renderActiveDesk", () => {
     expect(tightHtml).toMatch(/<button[^>]*id="repay-debt-dec"[^>]*disabled/);
     expect(tightHtml).toMatch(/<button[^>]*id="repay-debt-inc"[^>]*disabled/);
 
-    // With c-windfall (+10): 100 + 150 - 120 - 5 + 10 = 135 before repayment
-    // At debtRepaid = 100 (projected = 35), next step is 125 (projected = 10 >= 0), so + is enabled
+    // With c-windfall (+10): 115 + 150 - 133 - 5 + 10 = 137 before repayment
+    // At debtRepaid = 100 (projected = 37), next step is 125 (projected = 12 >= 0), so + is enabled
     const affordableHtml = renderActiveDesk(
       debtRun,
       makeControls(debtRun, { selectedChoiceId: "c-windfall", debtRepaid: 100 }),

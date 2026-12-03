@@ -6,6 +6,7 @@ import {
   evaluateTurnFundability,
   formatChoiceSummary,
   getLastVisibleInflation,
+  getMandateReadinessIndicators,
   getNominalGdp,
   projectQuarterlyBudget,
   resolveSovereignDefault,
@@ -133,6 +134,7 @@ export function buildUIObservation(run: GameRun): UIObservation {
     lastTaxRate: lastHistory ? lastHistory.taxRate : 15,
     lastVisibleInflation: getLastVisibleInflation(run),
     regime: classifyRegime(run),
+    mandateReadiness: getMandateReadinessIndicators(run),
     event: {
       id: currentEvent.id,
       kind: currentEvent.kind,
@@ -145,7 +147,7 @@ export function buildUIObservation(run: GameRun): UIObservation {
       bestPossibleTreasury: fundability.bestPossibleTreasury,
       bestChoiceId: fundability.bestChoiceId,
     },
-    projectBudget: ({ choiceId, taxRate, moneyPrinted, suspendGold, takeForeignLoan }) => {
+    projectBudget: ({ choiceId, taxRate, moneyPrinted, suspendGold, takeForeignLoan, debtRepaid }) => {
       const choice = choiceMap.get(choiceId);
       return projectQuarterlyBudget(run, {
         choiceDeltas: choice?.deltas,
@@ -153,6 +155,7 @@ export function buildUIObservation(run: GameRun): UIObservation {
         moneyPrinted,
         suspendGold,
         takeForeignLoan,
+        debtRepaid,
       });
     },
   };
@@ -227,6 +230,7 @@ export function runSimulation(
         choiceConceptTag: chosen.conceptTag,
         taxRate: action.taxRate,
         moneyPrinted: action.moneyPrinted,
+        debtRepaid: action.debtRepaid ?? 0,
         emergencyActions: {
           suspendGold: action.suspendGold,
           takeForeignLoan: action.takeForeignLoan,

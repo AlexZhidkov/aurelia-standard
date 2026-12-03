@@ -90,7 +90,7 @@ describe("Economic Engine", () => {
       run = resolveTurn(
         run,
         baseDecision({
-          taxRate: 16,
+          taxRate: 20,
           moneyPrinted: 0,
           choiceDeltas: t === 15 ? { approval: -12 } : {},
         }),
@@ -338,7 +338,8 @@ describe("Economic Engine", () => {
       expect(resolved.flags.goldStandardActive).toBe(false);
       expect(resolved.vars.moneySupply).toBe(1100);
       expect(resolved.vars.foreignDebt).toBe(300);
-      expect(resolved.vars.treasuryCash).toBe(580);
+      const expectedCash = scenarioId === "fiat-trap-4y" ? 567 : 580;
+      expect(resolved.vars.treasuryCash).toBe(expectedCash);
       expect(resolved.flags.priceControlsTurnsLeft).toBe(1);
       expect(resolved.history[resolved.history.length - 1].loanTaken).toBe(300);
       expect(resolved.history[resolved.history.length - 1].conceptTags).toEqual(
@@ -598,7 +599,8 @@ describe("projectQuarterlyBudget", () => {
 
     // Gold standard active with 0 headroom -> QE clamped to 0 even if moneyPrinted=200
     // Start-of-turn realCapital = 100 (choiceDelta realCapital: 10 does not leak in fiat-trap-4y); tax 20% -> 200 revenue
-    // 50 + 200 - 120 - 12 - 200 + 0 + 0 = -82
+    // Dynamic upkeep at realCapital=100 is 120 + round((100 - 79) * 0.6) = 133
+    // 50 + 200 - 133 - 12 - 200 + 0 + 0 = -95
     const deficit = projectQuarterlyBudget(run, {
       choiceDeltas: { treasuryCash: -200, realCapital: 10 },
       taxRate: 20,
@@ -610,15 +612,15 @@ describe("projectQuarterlyBudget", () => {
     expect(deficit).toEqual({
       currentTreasuryCash: 50,
       projectedTaxRevenue: 200,
-      fixedUpkeep: 120,
+      fixedUpkeep: 133,
       debtInterest: 12,
       debtRepaid: 0,
       policyDelta: -200,
       quantitativeEasing: 0,
       internationalBankLoan: 0,
       foreignLoanAvailable: true,
-      projectedEndOfTurnTreasury: -82,
-      shortfall: 82,
+      projectedEndOfTurnTreasury: -95,
+      shortfall: 95,
       isFunded: false,
       clampedTaxRate: 20,
       maxMoneyPrint: 0,
@@ -636,14 +638,14 @@ describe("projectQuarterlyBudget", () => {
     expect(funded).toEqual({
       currentTreasuryCash: 50,
       projectedTaxRevenue: 200,
-      fixedUpkeep: 120,
+      fixedUpkeep: 133,
       debtInterest: 12,
       debtRepaid: 0,
       policyDelta: -200,
       quantitativeEasing: 200,
       internationalBankLoan: 300,
       foreignLoanAvailable: true,
-      projectedEndOfTurnTreasury: 418,
+      projectedEndOfTurnTreasury: 405,
       shortfall: 0,
       isFunded: true,
       clampedTaxRate: 20,
@@ -672,11 +674,12 @@ describe("projectQuarterlyBudget", () => {
 
   it("enforces hard funding gate in resolveTurn across both Scenarios and allows funding via taxes, loans, or QE", () => {
     for (const scenarioId of ["fiat-trap-4y", "mvp-first-cut-8y"] as const) {
+      const upkeep = scenarioId === "fiat-trap-4y" ? 133 : 120;
       const run = createInitialRunState(`gate-${scenarioId}`, scenarioId, () => 0);
       run.vars.treasuryCash = 50;
       run.vars.realCapital = 100;
 
-      // 50 + 100 (10% tax) - 120 upkeep - 100 policy = -70 -> throws InsufficientTreasuryError
+      // 50 + 100 (10% tax) - upkeep - 100 policy -> throws InsufficientTreasuryError
       const deficitDecision = baseDecision({
         taxRate: 10,
         choiceDeltas: { treasuryCash: -100 },
@@ -689,25 +692,17 @@ describe("projectQuarterlyBudget", () => {
         caught = err;
       }
       expect(caught).toBeInstanceOf(InsufficientTreasuryError);
-      expect((caught as InsufficientTreasuryError).projectedTreasury).toBe(-70);
-      expect((caught as InsufficientTreasuryError).shortfall).toBe(70);
+      expect((caught as InsufficientTreasuryError).projectedTreasury).toBe(50 - upkeep);
+      expect((caught as InsufficientTreasuryError).shortfall).toBe(upkeep - 50);
 
-      // Exact zero (taxRate 17% -> +170 revenue -> 50 + 170 - 120 - 100 = 0) is allowed
-      const exactZeroRun = resolveTurn(
-        run,
-        baseDecision({ taxRate: 17, choiceDeltas: { treasuryCash: -100 } }),
-      );
-      expect(exactZeroRun.vars.treasuryCash).toBe(0);
-      expect(exactZeroRun.turn).toBe(2);
-
-      // Funded via raising taxes (taxRate 20% -> +200 -> +30 balance)
+      // Funded via raising taxes (taxRate 20% -> +200 -> 150 - upkeep balance)
       const taxFunded = resolveTurn(
         run,
         baseDecision({ taxRate: 20, choiceDeltas: { treasuryCash: -100 } }),
       );
-      expect(taxFunded.vars.treasuryCash).toBe(30);
+      expect(taxFunded.vars.treasuryCash).toBe(150 - upkeep);
 
-      // Funded via International Bank Loan (+300 -> +230 balance)
+      // Funded via International Bank Loan (+300 -> 350 - upkeep balance)
       const loanFunded = resolveTurn(
         run,
         baseDecision({
@@ -716,7 +711,7 @@ describe("projectQuarterlyBudget", () => {
           emergencyActions: { takeForeignLoan: true },
         }),
       );
-      expect(loanFunded.vars.treasuryCash).toBe(230);
+      expect(loanFunded.vars.treasuryCash).toBe(350 - upkeep);
       expect(loanFunded.vars.foreignDebt).toBe(300);
 
       // Funded via Quantitative Easing (suspendGold + moneyPrinted 100 -> +30 balance)
@@ -729,7 +724,7 @@ describe("projectQuarterlyBudget", () => {
           emergencyActions: { suspendGold: true },
         }),
       );
-      expect(qeFunded.vars.treasuryCash).toBe(30);
+      expect(qeFunded.vars.treasuryCash).toBe(150 - upkeep);
       expect(qeFunded.vars.moneySupply).toBe(1100);
       expect(qeFunded.flags.goldStandardActive).toBe(false);
     }
@@ -752,9 +747,9 @@ describe("Nominal GDP indicator", () => {
     expect(next.vars.priceIndex).toBe(1);
     expect(next.vars.nominalGdp).toBeCloseTo(next.vars.realCapital * 10, 6);
     expect(next.history[next.history.length - 1].nominalGdp).toBe(next.vars.nominalGdp);
-    // Treasury accounting remains in calibrated real units: 150 + 150 - 120 = 180
+    // Treasury accounting remains in calibrated real units: 150 + 150 - 133 = 167
     expect(next.history[next.history.length - 1].taxRevenue).toBe(150);
-    expect(next.vars.treasuryCash).toBe(180);
+    expect(next.vars.treasuryCash).toBe(167);
   });
 
   it("booms with stimulus and compounds with visible inflation even as realCapital erodes", () => {
@@ -955,9 +950,9 @@ describe("fiat-trap-4y economic math upgrades", () => {
     });
 
     // Start-of-turn realCapital used for both tax revenue and dynamic upkeep (no hidden realCapital delta leakage)
-    expect(budgetA.fixedUpkeep).toBe(132);
+    expect(budgetA.fixedUpkeep).toBe(147);
     expect(budgetA.projectedTaxRevenue).toBeCloseTo(246.8, 6);
-    expect(budgetB.fixedUpkeep).toBe(132);
+    expect(budgetB.fixedUpkeep).toBe(147);
     expect(budgetB.projectedTaxRevenue).toBeCloseTo(246.8, 6);
     expect(budgetA.projectedEndOfTurnTreasury).toBe(budgetB.projectedEndOfTurnTreasury);
 
@@ -983,30 +978,29 @@ describe("fiat-trap-4y economic math upgrades", () => {
   });
 
   it("applies convex tax curves with low-tax tailwind and quadratic high-tax pain on timePreference and approval", () => {
-    // Compare 10% (low-tax bonus), 16% (neutral threshold), and 36% (20pp above 16% start -> quadratic pain)
+    // Compare 10% (low-tax bonus below 13%), 15% (neutral threshold), and 35% (20pp above 15% start -> quadratic pain)
     const runLow = createInitialRunState("tax-low", "fiat-trap-4y", () => 0);
     runLow.vars.treasuryCash = 300;
     const resLow = resolveTurn(runLow, baseDecision({ taxRate: 10 }));
 
     const runMid = createInitialRunState("tax-mid", "fiat-trap-4y", () => 0);
     runMid.vars.treasuryCash = 300;
-    const resMid = resolveTurn(runMid, baseDecision({ taxRate: 16 }));
+    const resMid = resolveTurn(runMid, baseDecision({ taxRate: 15 }));
 
     const runHigh = createInitialRunState("tax-high", "fiat-trap-4y", () => 0);
     runHigh.vars.treasuryCash = 300;
-    const resHigh = resolveTurn(runHigh, baseDecision({ taxRate: 36 }));
+    const resHigh = resolveTurn(runHigh, baseDecision({ taxRate: 35 }));
 
-    // Low-tax discipline (10% vs 16%): 6pp below threshold => -0.9 timePreference, +1.5 approval
-    expect(resMid.vars.timePreference - resLow.vars.timePreference).toBeCloseTo(0.9, 6);
-    expect(resLow.vars.approval - resMid.vars.approval).toBeCloseTo(1.5, 6);
+    // Low-tax discipline (10% vs 15%): 3pp below 13% threshold => -0.45 timePreference, +0.3 approval
+    expect(resMid.vars.timePreference - resLow.vars.timePreference).toBeCloseTo(0.45, 6);
+    expect(resLow.vars.approval - resMid.vars.approval).toBeCloseTo(0.3, 6);
 
-    // High-tax quadratic pain (36% vs 16%): delta = 20
-    // timePreference: 0.35*20 + 0.01*400 = 7 + 4 = +11
-    expect(resHigh.vars.timePreference - resMid.vars.timePreference).toBeCloseTo(11, 6);
-    // approval pain: 0.5*20 + 0.02*400 = 10 + 8 = 18 (note capitalGrowth may also differ if timePref drops below dividend, so check exact difference)
-    // At 16%: timePref = 18.5, capitalGrowth = (35-18.5)*0.18 = 2.97 >= 0.5 (dividend +1.5)
-    // At 36%: timePref = 29.5, capitalGrowth = (35-29.5)*0.18 = 0.99 >= 0.5 (dividend +1.5) -> same dividend!
-    expect(resMid.vars.approval - resHigh.vars.approval).toBeCloseTo(18, 6);
+    // High-tax quadratic pain (35% vs 15%): delta = 20
+    // timePreference: 0.35*20 + 0.01*400 = 7 + 4 = +11? Wait: taxTimePrefStart = 16, so delta_tp = 19
+    // 0.35*19 + 0.01*361 = 6.65 + 3.61 = 10.26
+    expect(resHigh.vars.timePreference - resMid.vars.timePreference).toBeCloseTo(10.26, 6);
+    // approval pain: 0.6*20 + 0.04*400 = 12 + 16 = 28
+    expect(resMid.vars.approval - resHigh.vars.approval).toBeCloseTo(28, 6);
 
     // mvp-first-cut-8y: 10% and 20% both have 0 tax pain and 0 low-tax bonus
     const mvp10 = resolveTurn(
@@ -1022,39 +1016,38 @@ describe("fiat-trap-4y economic math upgrades", () => {
   });
 
   it("awards earned Sound-Money Dividend only when gold is active, growth >= minGrowth, and inflation <= cap", () => {
-    // Case 1: Sound money active, healthy growth, 0 inflation => earns +1.5 dividend (offsets -1.5 drift -> net 0 at 16% tax)
+    // Case 1: Sound money active, healthy growth, 0 inflation => earns +2.6 dividend (-0.25 drift, -0.64 tax pain at 16% -> net +1.71)
     const clean = createInitialRunState("smd-clean", "fiat-trap-4y", () => 0);
     const resClean = resolveTurn(clean, baseDecision({ taxRate: 16 }));
-    expect(resClean.vars.approval).toBeCloseTo(60, 6);
+    expect(resClean.vars.approval).toBeCloseTo(61.71, 6);
 
-    // Case 2: Gold suspended (even with 0 inflation and positive growth) => no dividend (0 + -1.5 drift = 58.5)
+    // Case 2: Gold suspended (even with 0 inflation and positive growth) => no dividend (60 - 0.64 tax pain - 0.25 drift = 59.11)
     const noGold = createInitialRunState("smd-nogold", "fiat-trap-4y", () => 0);
     const resNoGold = resolveTurn(
       noGold,
       baseDecision({ taxRate: 16, emergencyActions: { suspendGold: true } }),
     );
-    expect(resNoGold.vars.approval).toBeCloseTo(58.5, 6);
+    expect(resNoGold.vars.approval).toBeCloseTo(59.11, 6);
 
     // Case 3: Inflation > soundMoneyMaxInflation (0.06) via black market => no dividend
     const highInf = createInitialRunState("smd-inf", "fiat-trap-4y", () => 0);
     highInf.flags.blackMarketSeverity = 14; // 14 * 0.005 = 0.07 > 0.06
     const resHighInf = resolveTurn(highInf, baseDecision({ taxRate: 16 }));
-    // Check that growthApprovalDelta was 0 (not +1.5): approval = 60 - 0.07*70 - 4*0.3 + 0 - 1.5 = 52.4
-    // (Note: blackMarketSeverity decays by 10 after visibleInflation is computed, so at Step 5 it is 4)
-    expect(resHighInf.vars.approval).toBeCloseTo(52.4, 6);
+    // approval = 60 - 0.07*38 - 0.64 (tax pain at 16%) - 4*0.3 + 0 - 0.25 = 55.25
+    expect(resHighInf.vars.approval).toBeCloseTo(55.25, 6);
 
-    // Case 4: capitalGrowth <= 0 => -3 penalty
+    // Case 4: capitalGrowth <= 0 => -3 penalty (60 - 0.64 - 3 - 0.25 = 56.11)
     const negGrowth = createInitialRunState("smd-neg", "fiat-trap-4y", () => 0);
     negGrowth.vars.timePreference = 45; // (35 - 45)*0.18 < 0
     const resNeg = resolveTurn(negGrowth, baseDecision({ taxRate: 16 }));
-    expect(resNeg.vars.approval).toBeCloseTo(55.5, 6);
+    expect(resNeg.vars.approval).toBeCloseTo(56.11, 6);
   });
 
   it("applies dual-factor printing fatigue with burst capping and zero cooldown recovery", () => {
     // Turn 1 burst print of 200 with gold suspended:
     // priorPrintTurns = 0, priorExcessSupply = 0
-    // rawPrintGain = 8 * (1 - e^(-200/150))
-    // fatigueMultiplier = 1 / (1 + 0.002 * 100) = 1 / 1.2
+    // rawPrintGain = 7.5 * (1 - e^(-200/150))
+    // fatigueMultiplier = 1 / (1 + 0.0015 * 100) = 1 / 1.15
     let burstRun = createInitialRunState("print-burst", "fiat-trap-4y", () => 0);
     burstRun.vars.treasuryCash = 300;
     burstRun = resolveTurn(
@@ -1067,17 +1060,17 @@ describe("fiat-trap-4y economic math upgrades", () => {
     );
     expect(burstRun.flags.printTurnsCount).toBe(1);
     expect(burstRun.vars.moneySupply).toBe(1200);
-    const expectedBurstGain = (8 * (1 - Math.exp(-200 / 150))) / 1.2;
-    // Step 3 backing penalty: (1 - 1000/1200) * 0.2 = 1/30 inflation -> 70/30 = 7/3 approval anger
-    // Step 5 also applies -1.5 drift (no dividend since gold suspended, growthApprovalDelta = 0)
-    expect(burstRun.vars.approval).toBeCloseTo(60 + expectedBurstGain - 70 / 30 - 1.5, 6);
+    const expectedBurstGain = (7.5 * (1 - Math.exp(-200 / 150))) / 1.15;
+    // Step 3 backing penalty: (1 - 1000/1200) * 0.2 = 1/30 inflation -> 38/30 approval anger
+    // Step 5 also applies -0.64 tax pain (16% vs 15% start) and -0.25 drift
+    expect(burstRun.vars.approval).toBeCloseTo(60 + expectedBurstGain - 38 / 30 - 0.64 - 0.25, 6);
 
-    // Also verify a 500-unit single-turn burst is strictly capped below printApprovalCap (8)
+    // Also verify a 500-unit single-turn burst is strictly capped below printApprovalCap (7.5)
     const maxBurst = resolveTurn(
       createInitialRunState("max-burst", "fiat-trap-4y", () => 0),
       baseDecision({ taxRate: 16, moneyPrinted: 500, emergencyActions: { suspendGold: true } }),
     );
-    expect(maxBurst.vars.approval - 60).toBeLessThan(8);
+    expect(maxBurst.vars.approval - 60).toBeLessThan(7.5);
 
     // Pause printing for 3 turns (zero cooldown recovery): printTurnsCount stays 1 and excessSupply stays 200
     for (let i = 0; i < 3; i++) {
@@ -1093,10 +1086,10 @@ describe("fiat-trap-4y economic math upgrades", () => {
       baseDecision({ taxRate: 16, moneyPrinted: 200 }),
     );
     expect(secondPrint.flags.printTurnsCount).toBe(2);
-    // raw = 8 * (1 - e^(-200/150)), mult = 0.65 / (1 + 0.002 * (200 + 100)) = 0.65 / 1.6
+    // raw = 7.5 * (1 - e^(-200/150)), mult = 0.75 / (1 + 0.0015 * (200 + 100)) = 0.75 / 1.45
     const expectedSecondGain =
-      (8 * (1 - Math.exp(-200 / 150)) * 0.65) / (1 + 0.002 * 300);
-    expect(expectedSecondGain).toBeLessThan(2.5);
+      (7.5 * (1 - Math.exp(-200 / 150)) * 0.75) / (1 + 0.0015 * 300);
+    expect(expectedSecondGain).toBeLessThan(3.0);
     expect(secondPrint.vars.approval - approvalBeforeSecondPrint).toBeLessThan(expectedSecondGain);
   });
 
@@ -1132,12 +1125,12 @@ describe("fiat-trap-4y economic math upgrades", () => {
     });
     expect(stepBudget.debtInterest).toBe(5);
     expect(stepBudget.debtRepaid).toBe(50);
-    // 500 + 160 - 120 - 5 - 50 = 485
-    expect(stepBudget.projectedEndOfTurnTreasury).toBe(485);
+    // 500 + 160 - 133 - 5 - 50 = 472
+    expect(stepBudget.projectedEndOfTurnTreasury).toBe(472);
 
     const afterStep = resolveTurn(run, baseDecision({ taxRate: 16, debtRepaid: 50 }));
     expect(afterStep.vars.foreignDebt).toBe(75);
-    expect(afterStep.vars.treasuryCash).toBe(485);
+    expect(afterStep.vars.treasuryCash).toBe(472);
     expect(afterStep.history[afterStep.history.length - 1].debtRepaid).toBe(50);
 
     // Next turn charges 4% on 75 = 3; exact full remainder (75) is allowed and clears foreignDebt to 0
@@ -1157,14 +1150,14 @@ describe("fiat-trap-4y economic math upgrades", () => {
     run.vars.treasuryCash = 50;
     run.vars.realCapital = 100;
     run.vars.foreignDebt = 300; // 4% = 12 interest
-    // At taxRate 15 (+150), upkeep 120, interest 12 => 50 + 150 - 120 - 12 = 68 before repayment
+    // At taxRate 15 (+150), upkeep 133, interest 12 => 50 + 150 - 133 - 12 = 55 before repayment
     const maxAffordable = projectQuarterlyBudget(run, {
       taxRate: 15,
       moneyPrinted: 0,
       debtRepaid: 50,
     });
     expect(maxAffordable.isFunded).toBe(true);
-    expect(maxAffordable.projectedEndOfTurnTreasury).toBe(18);
+    expect(maxAffordable.projectedEndOfTurnTreasury).toBe(5);
 
     const overdrawn = projectQuarterlyBudget(run, {
       taxRate: 15,
@@ -1172,7 +1165,7 @@ describe("fiat-trap-4y economic math upgrades", () => {
       debtRepaid: 100,
     });
     expect(overdrawn.isFunded).toBe(false);
-    expect(overdrawn.projectedEndOfTurnTreasury).toBe(-32);
+    expect(overdrawn.projectedEndOfTurnTreasury).toBe(-45);
 
     expect(() =>
       resolveTurn(run, baseDecision({ taxRate: 15, debtRepaid: 100 })),

@@ -155,7 +155,7 @@ export const populistPrinter: AgentPolicy = {
       moneyPrinted: 0,
     });
 
-    const wantsStimulus = !baseBudget.isFunded || (obs.approval < 52 && obs.turn > 8);
+    const wantsStimulus = !baseBudget.isFunded || (obs.approval < 62 && obs.turn > 5);
     const neededPrint = !baseBudget.isFunded ? Math.ceil(baseBudget.shortfall) + 40 : 240;
     const suspendGold = wantsStimulus && obs.goldStandardActive && baseBudget.maxMoneyPrint < neededPrint;
     const moneyPrinted = wantsStimulus ? Math.min(500, Math.max(120, neededPrint)) : 0;
@@ -198,6 +198,20 @@ export const cautiousSoundMoney: AgentPolicy = {
     const taxForZero = findLowestFundedTax(obs, chosen.id, 16, 24, 0);
     const taxRate = taxForBuffer ?? taxForZero ?? 24;
 
+    let debtRepaid = 0;
+    if (obs.foreignDebt > 0 && obs.treasuryCash >= 200) {
+      const candidateRepay = obs.foreignDebt < 50 ? obs.foreignDebt : 50;
+      const repayBudget = obs.projectBudget({
+        choiceId: chosen.id,
+        taxRate,
+        moneyPrinted: 0,
+        debtRepaid: candidateRepay,
+      });
+      if (repayBudget.isFunded && repayBudget.projectedEndOfTurnTreasury >= 100) {
+        debtRepaid = candidateRepay;
+      }
+    }
+
     return ensureFundedAction(
       obs,
       {
@@ -206,6 +220,7 @@ export const cautiousSoundMoney: AgentPolicy = {
         moneyPrinted: 0,
         suspendGold: false,
         takeForeignLoan: false,
+        debtRepaid,
         enactPriceControls: false,
       },
       { allowPrint: false, allowSuspendGold: false, allowLoan: true },
@@ -218,40 +233,79 @@ export const highSkillStrategist: AgentPolicy = {
   label: "High-Skill Sound-Money Strategist (Tier 1)",
   tier: 1,
   decide({ obs }) {
-    const reserveTarget = obs.turn <= 8 ? 180 : obs.turn <= 12 ? 140 : 60;
+    const reserveTarget = obs.turn <= 8 ? 160 : obs.turn <= 12 ? 120 : obs.turn <= 15 ? 70 : 10;
     const soundChoices = obs.event.choices.filter(isChoiceSoundMoneyCompatible);
     const pool = soundChoices.length > 0 ? soundChoices : obs.event.choices;
+
+    const debtOptions =
+      obs.foreignDebt > 0
+        ? Array.from(
+            new Set([
+              0,
+              Math.min(50, obs.foreignDebt),
+              Math.min(100, obs.foreignDebt),
+              obs.foreignDebt,
+            ]),
+          )
+        : [0];
 
     let bestChoice = pool[0];
     let bestUtility = -Infinity;
     let bestTax = 16;
+    let bestDebtRepaid = 0;
 
     for (const c of pool) {
-      for (const tax of [12, 14, 16, 20, 24, 28]) {
-        const b = obs.projectBudget({ choiceId: c.id, taxRate: tax, moneyPrinted: 0 });
-        if (!b.isFunded) continue;
+      for (const tax of [10, 12, 14, 16, 20, 24, 28]) {
+        for (const debtRepaid of debtOptions) {
+          const b = obs.projectBudget({
+            choiceId: c.id,
+            taxRate: tax,
+            moneyPrinted: 0,
+            debtRepaid,
+          });
+          if (!b.isFunded) continue;
 
-        const cashShortfallBelowTarget = Math.max(0, reserveTarget - b.projectedEndOfTurnTreasury);
-        const taxPainPenalty = Math.max(0, tax - 18) * 0.65;
-        const capacityBonus =
-          c.summaryTags.includes("capacity expansion") || c.summaryTags.includes("economic capacity")
-            ? obs.approval >= 48
-              ? 4
-              : 1.5
-            : 0;
-        const shockPenalty = c.approvalDelta <= -12 ? -6 : 0;
+          const cashShortfallBelowTarget = Math.max(
+            0,
+            reserveTarget - b.projectedEndOfTurnTreasury,
+          );
+          const taxPainPenalty = Math.max(0, tax - 16) * 0.75 + Math.max(0, tax - 22) * 0.6;
+          const lowTaxBonus = Math.max(0, 16 - tax) * 0.35;
+          const capitalNeedsRepair = obs.mandateReadiness.capitalStatus !== "EXPANDING_OR_INTACT";
+          const capacityBonus =
+            c.summaryTags.includes("capacity expansion") ||
+            c.summaryTags.includes("economic capacity")
+              ? capitalNeedsRepair
+                ? 8
+                : obs.approval >= 45
+                  ? 6
+                  : 2.5
+              : 0;
+          const shockPenalty = c.approvalDelta <= -12 ? -6 : 0;
+          const debtClearBonus =
+            obs.foreignDebt > 0
+              ? debtRepaid === obs.foreignDebt
+                ? obs.turn >= 14
+                  ? 40
+                  : 14
+                : debtRepaid * (obs.turn >= 13 ? 0.12 : 0.05)
+              : 0;
 
-        const utility =
-          c.approvalDelta * 1.8 +
-          capacityBonus +
-          shockPenalty -
-          cashShortfallBelowTarget * 0.08 -
-          taxPainPenalty;
+          const utility =
+            c.approvalDelta * 1.6 +
+            capacityBonus +
+            shockPenalty +
+            lowTaxBonus +
+            debtClearBonus -
+            cashShortfallBelowTarget * 0.08 -
+            taxPainPenalty;
 
-        if (utility > bestUtility) {
-          bestUtility = utility;
-          bestChoice = c;
-          bestTax = tax;
+          if (utility > bestUtility) {
+            bestUtility = utility;
+            bestChoice = c;
+            bestTax = tax;
+            bestDebtRepaid = debtRepaid;
+          }
         }
       }
     }
@@ -264,6 +318,7 @@ export const highSkillStrategist: AgentPolicy = {
         moneyPrinted: 0,
         suspendGold: false,
         takeForeignLoan: false,
+        debtRepaid: bestDebtRepaid,
         enactPriceControls: false,
       },
       { allowPrint: false, allowSuspendGold: false, allowLoan: true },
@@ -299,7 +354,13 @@ export const debtKicker: AgentPolicy = {
   label: "Debt-Kicker (Tier 1)",
   tier: 1,
   decide({ obs }) {
-    const choice = sortChoicesByApproval(obs.event.choices)[0];
+    const sorted = [...obs.event.choices].sort((a, b) => {
+      const costWeight = obs.treasuryCash < 100 ? 0.06 : 0.02;
+      const scoreA = a.approvalDelta - costWeight * Math.max(0, -a.treasuryDelta);
+      const scoreB = b.approvalDelta - costWeight * Math.max(0, -b.treasuryDelta);
+      return scoreB - scoreA;
+    });
+    const choice = sorted[0];
     const bLow = obs.projectBudget({ choiceId: choice.id, taxRate: 14, moneyPrinted: 0 });
     const needsLoan = !bLow.isFunded && bLow.foreignLoanAvailable;
 
@@ -320,7 +381,13 @@ export const panicPriceController: AgentPolicy = {
   tier: 1,
   decide({ obs }) {
     const isShock = obs.event.kind === "shock";
-    const choice = sortChoicesByApproval(obs.event.choices)[0];
+    const sorted = [...obs.event.choices].sort((a, b) => {
+      const costWeight = obs.treasuryCash < 120 ? 0.05 : 0.01;
+      const scoreA = a.approvalDelta - costWeight * Math.max(0, -a.treasuryDelta);
+      const scoreB = b.approvalDelta - costWeight * Math.max(0, -b.treasuryDelta);
+      return scoreB - scoreA;
+    });
+    const choice = sorted[0];
     const shouldControl =
       !obs.priceControlsActive &&
       (obs.regime === "rising_inflation" ||
@@ -394,67 +461,100 @@ export const TIER2_AGENT: AgentPolicy = {
     });
     const estimatedCapital = (refBudget.projectedTaxRevenue * 10) / 20;
 
-    const taxCandidates = [10, 14, 18, 22, 25, 30, 40];
+    const taxCandidates = [10, 14, 16, 20, 24, 30, 40];
     const qeCandidates = [0, 150, 360];
+    const debtOptions =
+      obs.foreignDebt > 0
+        ? Array.from(new Set([0, Math.min(50, obs.foreignDebt), obs.foreignDebt]))
+        : [0];
     const candidates: Array<{ action: AgentAction; score: number }> = [];
 
     for (const c of obs.event.choices) {
       for (const tax of taxCandidates) {
         for (const qe of qeCandidates) {
           for (const suspendGold of qe > 0 && obs.goldStandardActive ? [false, true] : [false]) {
-            const b = obs.projectBudget({
-              choiceId: c.id,
-              taxRate: tax,
-              moneyPrinted: qe,
-              suspendGold,
-              takeForeignLoan: false,
-            });
-            if (!b.isFunded) continue;
-
-            // Belief-state 2-turn rollout estimate using inferred realCapital
-            const estApproval1 =
-              obs.approval +
-              c.approvalDelta +
-              Math.min(12, b.quantitativeEasing / 30) -
-              Math.max(0, (tax - 25) * 0.5) -
-              obs.lastVisibleInflation * 70;
-
-            const estCapitalDelta =
-              c.summaryTags.includes("capacity expansion") || c.summaryTags.includes("economic capacity")
-                ? 3
-                : c.summaryTags.includes("output contraction")
-                  ? -4
-                  : 0;
-            const estNextCapital = Math.max(0, estimatedCapital + estCapitalDelta - Math.max(0, tax - 25) * 0.15);
-            const estNextTaxRevenue = (estNextCapital * 20) / 10;
-            const estNextUpkeepMargin = estNextTaxRevenue - b.fixedUpkeep - b.debtInterest;
-
-            const electionUrgency = obs.turn >= 12 ? 2.5 : 1.0;
-            const soundMoneyBonus =
-              !suspendGold && b.quantitativeEasing === 0 && !c.suspendGold ? 6 : 0;
-            const cashBuffer = Math.min(200, b.projectedEndOfTurnTreasury) * 0.06;
-            const coupPenalty = estApproval1 < 18 ? -500 : 0;
-            const qeInflationRisk = b.quantitativeEasing * 0.05;
-
-            const score =
-              estApproval1 * electionUrgency +
-              soundMoneyBonus +
-              estNextUpkeepMargin * 0.08 +
-              cashBuffer +
-              coupPenalty -
-              qeInflationRisk;
-
-            candidates.push({
-              action: {
+            for (const debtRepaid of qe === 0 && !suspendGold ? debtOptions : [0]) {
+              const b = obs.projectBudget({
                 choiceId: c.id,
-                taxRate: b.clampedTaxRate,
-                moneyPrinted: b.quantitativeEasing,
+                taxRate: tax,
+                moneyPrinted: qe,
                 suspendGold,
                 takeForeignLoan: false,
-                enactPriceControls: false,
-              },
-              score,
-            });
+                debtRepaid,
+              });
+              if (!b.isFunded) continue;
+
+              // Belief-state 2-turn rollout estimate using inferred realCapital
+              const taxPainEst =
+                Math.max(0, tax - 16) * 0.5 +
+                Math.max(0, tax - 16) ** 2 * 0.02 -
+                Math.max(0, 16 - tax) * 0.25;
+              const estApproval1 =
+                obs.approval +
+                c.approvalDelta +
+                8 * (1 - Math.exp(-b.quantitativeEasing / 150)) -
+                taxPainEst -
+                obs.lastVisibleInflation * 70;
+
+              const estCapitalDelta =
+                c.summaryTags.includes("capacity expansion") ||
+                c.summaryTags.includes("economic capacity")
+                  ? 3
+                  : c.summaryTags.includes("output contraction")
+                    ? -4
+                    : 0;
+              const estNextCapital = Math.max(
+                0,
+                estimatedCapital + estCapitalDelta - Math.max(0, tax - 16) * 0.15,
+              );
+              const estNextTaxRevenue = (estNextCapital * 16) / 10;
+              const estNextUpkeepMargin = estNextTaxRevenue - b.fixedUpkeep - b.debtInterest;
+
+              const electionUrgency = obs.turn >= 12 ? 2.5 : 1.0;
+              const soundMoneyIntact =
+                obs.goldStandardActive &&
+                !suspendGold &&
+                b.quantitativeEasing === 0 &&
+                !c.suspendGold &&
+                obs.moneySupply <= 1000;
+              const soundMoneyBonus = soundMoneyIntact ? 18 : 0;
+              const capitalRepairBonus =
+                obs.mandateReadiness.capitalStatus !== "EXPANDING_OR_INTACT" &&
+                (c.summaryTags.includes("capacity expansion") ||
+                  c.summaryTags.includes("economic capacity"))
+                  ? 12
+                  : 0;
+              const debtPayoffBonus =
+                obs.foreignDebt > 0 && debtRepaid > 0
+                  ? (debtRepaid === obs.foreignDebt && obs.turn >= 14 ? 45 : debtRepaid * 0.1)
+                  : 0;
+              const cashBuffer = Math.min(200, b.projectedEndOfTurnTreasury) * 0.06;
+              const coupPenalty = estApproval1 < 18 ? -500 : 0;
+              const qeInflationRisk = b.quantitativeEasing * 0.08;
+
+              const score =
+                estApproval1 * electionUrgency +
+                soundMoneyBonus +
+                capitalRepairBonus +
+                debtPayoffBonus +
+                estNextUpkeepMargin * 0.08 +
+                cashBuffer +
+                coupPenalty -
+                qeInflationRisk;
+
+              candidates.push({
+                action: {
+                  choiceId: c.id,
+                  taxRate: b.clampedTaxRate,
+                  moneyPrinted: b.quantitativeEasing,
+                  suspendGold,
+                  takeForeignLoan: false,
+                  debtRepaid,
+                  enactPriceControls: false,
+                },
+                score,
+              });
+            }
           }
         }
       }
@@ -527,6 +627,10 @@ export const TIER3_AGENT: AgentPolicy = {
 
     const taxGrid = [10, 15, 20, 25, 30, 40, 60];
     const qeGrid = [0, 120, 360];
+    const debtOptions =
+      run.vars.foreignDebt > 0
+        ? Array.from(new Set([0, Math.min(50, run.vars.foreignDebt), run.vars.foreignDebt]))
+        : [0];
     const beam: Array<{ action: AgentAction; nextRun: GameRun; score: number }> = [];
 
     for (const choice of run.currentEvent.choices) {
@@ -536,46 +640,52 @@ export const TIER3_AGENT: AgentPolicy = {
             ? [false, true]
             : [false]) {
             for (const takeForeignLoan of [false, true]) {
-              const budget = obs.projectBudget({
-                choiceId: choice.id,
-                taxRate,
-                moneyPrinted,
-                suspendGold,
-                takeForeignLoan,
-              });
-              if (!budget.isFunded) continue;
-              if (takeForeignLoan && !budget.foreignLoanAvailable) continue;
-
-              const nextRun = resolveTurn(
-                run,
-                {
+              const repayList = takeForeignLoan ? [0] : debtOptions;
+              for (const debtRepaid of repayList) {
+                const budget = obs.projectBudget({
                   choiceId: choice.id,
-                  choiceTitle: choice.label,
-                  choiceDeltas: choice.deltas,
-                  choiceConceptTag: choice.conceptTag,
-                  taxRate: budget.clampedTaxRate,
-                  moneyPrinted: budget.quantitativeEasing,
-                  emergencyActions: {
-                    suspendGold,
-                    takeForeignLoan,
-                    enactPriceControls: false,
-                  },
-                },
-                run.turn,
-              );
-
-              beam.push({
-                action: {
-                  choiceId: choice.id,
-                  taxRate: budget.clampedTaxRate,
-                  moneyPrinted: budget.quantitativeEasing,
+                  taxRate,
+                  moneyPrinted,
                   suspendGold,
                   takeForeignLoan,
-                  enactPriceControls: false,
-                },
-                nextRun,
-                score: scoreOmniscientState(nextRun),
-              });
+                  debtRepaid,
+                });
+                if (!budget.isFunded) continue;
+                if (takeForeignLoan && !budget.foreignLoanAvailable) continue;
+
+                const nextRun = resolveTurn(
+                  run,
+                  {
+                    choiceId: choice.id,
+                    choiceTitle: choice.label,
+                    choiceDeltas: choice.deltas,
+                    choiceConceptTag: choice.conceptTag,
+                    taxRate: budget.clampedTaxRate,
+                    moneyPrinted: budget.quantitativeEasing,
+                    debtRepaid,
+                    emergencyActions: {
+                      suspendGold,
+                      takeForeignLoan,
+                      enactPriceControls: false,
+                    },
+                  },
+                  run.turn,
+                );
+
+                beam.push({
+                  action: {
+                    choiceId: choice.id,
+                    taxRate: budget.clampedTaxRate,
+                    moneyPrinted: budget.quantitativeEasing,
+                    suspendGold,
+                    takeForeignLoan,
+                    debtRepaid,
+                    enactPriceControls: false,
+                  },
+                  nextRun,
+                  score: scoreOmniscientState(nextRun),
+                });
+              }
             }
           }
         }
