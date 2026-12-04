@@ -17,7 +17,15 @@ describe("renderStatusStrip", () => {
     expect(html).toContain("1000");
     expect(html).toContain("Nominal GDP");
     expect(html).toContain("1,000");
-    expect(html).not.toMatch(/gold|bullion|backing/i);
+    expect(html).not.toMatch(/\d+\s*(gold|bullion|backing)/i);
+    expect(html).not.toContain("15%");
+    expect(html).toContain("Productive Base");
+    expect(html).toContain("Expanding / Intact");
+    expect(html).toContain("Market Integrity");
+    expect(html).toContain("Clear");
+    expect(html).toContain("Street-Price Pressure");
+    expect(html).toContain("Stable");
+    expect(html).toContain("Backed");
   });
 
   it("updates Treasury, Money Supply, exact Approval %, and signed last-turn delta after resolveTurn", () => {
@@ -54,20 +62,27 @@ describe("renderStatusStrip", () => {
     expect(html).toContain(vm.nominalGdpDeltaText);
   });
 
-  it("applies visual cues for 15% coup danger zone and 50% election threshold", () => {
+  it("applies visual cues for <25% danger pulse, 25-49% Year 4 emphasis, and 50% election threshold without exposing 15% coup cutoff", () => {
     const base = createInitialRunState("test-run", "fiat-trap-4y", () => 0);
 
     const dangerRun = { ...base, vars: { ...base.vars, approval: 18 } };
     const dangerHtml = renderStatusStrip(dangerRun);
     expect(dangerHtml).toContain("status-tone-danger");
-    expect(dangerHtml).toContain("Near 15% coup danger");
-    expect(dangerHtml).toContain("threshold-coup");
+    expect(dangerHtml).not.toContain("15%");
+    expect(dangerHtml).not.toContain("threshold-coup");
     expect(dangerHtml).toContain("threshold-election");
 
-    const warningRun = { ...base, vars: { ...base.vars, approval: 44 } };
-    const warningHtml = renderStatusStrip(warningRun);
+    const boundary25Run = { ...base, vars: { ...base.vars, approval: 25 } };
+    const boundary25Html = renderStatusStrip(boundary25Run);
+    expect(boundary25Html).toContain("status-tone-warning");
+    expect(boundary25Html).not.toContain("status-tone-danger");
+
+    const warningYear4Run = { ...base, turn: 14, vars: { ...base.vars, approval: 44 } };
+    const warningHtml = renderStatusStrip(warningYear4Run);
     expect(warningHtml).toContain("status-tone-warning");
-    expect(warningHtml).toContain("Below 50% election");
+    expect(warningHtml).toContain("approval-year4-emphasis");
+    expect(warningHtml).toContain("Year 4");
+    expect(warningHtml).toContain("50%");
 
     const cautionRun = { ...base, vars: { ...base.vars, approval: 52 } };
     const cautionHtml = renderStatusStrip(cautionRun);
@@ -116,7 +131,7 @@ describe("renderStatusStrip", () => {
     const honestOvertimeHtml = renderStatusStrip(expiredOvertime);
     expect(honestOvertimeHtml).toContain("status-tone-danger");
     expect(honestOvertimeHtml).toContain("17%");
-    expect(honestOvertimeHtml).toContain("Near 15% coup danger");
+    expect(honestOvertimeHtml).not.toContain("15%");
 
     const term1Censored = {
       ...censoredOvertime,
@@ -159,5 +174,42 @@ describe("renderStatusStrip", () => {
     const html = renderStatusStrip(censoredOvertime);
     expect(html).toContain("1,250");
     expect(html).toContain("+25.0%");
+  });
+
+  it("renders qualitative diegetic pills for Mandate-readiness and danger states without raw macro numbers", () => {
+    const base = createInitialRunState("test-run", "fiat-trap-4y", () => 0);
+    const strainedRun = {
+      ...base,
+      vars: {
+        ...base.vars,
+        realCapital: 88.4,
+        goldReserves: 450,
+        moneySupply: 1000,
+      },
+      flags: {
+        ...base.flags,
+        blackMarketSeverity: 8,
+      },
+      history: [
+        ...base.history,
+        {
+          ...base.history[0],
+          turn: 2,
+          inflationRate: 0.11,
+        },
+      ],
+    };
+
+    const html = renderStatusStrip(strainedRun);
+    expect(html).toContain("Productive Base");
+    expect(html).toContain("Eroding");
+    expect(html).toContain("Market Integrity");
+    expect(html).toContain("Informal Leakage");
+    expect(html).toContain("Street-Price Pressure");
+    expect(html).toContain("Street Prices Heating Up");
+    expect(html).toContain("Bullion Thinning");
+    expect(html).not.toContain("88.4");
+    expect(html).not.toContain("450");
+    expect(html).not.toContain("11%");
   });
 });

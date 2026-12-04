@@ -1,5 +1,6 @@
 import {
   evaluateTurnFundability,
+  formatChoiceApprovalDelta,
   formatChoiceSummary,
   formatChoiceTreasuryDelta,
   projectQuarterlyBudget,
@@ -114,11 +115,11 @@ function formatParagraphs(text: string): string {
     .join("");
 }
 
-function getTreasuryClass(treasuryCash: number | undefined): string {
-  const amount = Math.round(treasuryCash ?? 0);
-  if (amount > 0) return "treasury-pos";
-  if (amount < 0) return "treasury-neg";
-  return "treasury-neutral";
+function getDeltaClass(value: number | undefined, prefix: string): string {
+  const amount = Math.round(value ?? 0);
+  if (amount > 0) return `${prefix}-pos`;
+  if (amount < 0) return `${prefix}-neg`;
+  return `${prefix}-neutral`;
 }
 
 function formatSignedAmount(value: number): { text: string; tone: "pos" | "neg" | "neutral" } {
@@ -323,7 +324,9 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
     .map((choice) => {
       const checked = choice.id === controls.selectedChoiceId;
       const treasuryText = formatChoiceTreasuryDelta(choice.deltas);
-      const treasuryClass = getTreasuryClass(choice.deltas.treasuryCash);
+      const treasuryClass = getDeltaClass(choice.deltas.treasuryCash, "treasury");
+      const approvalText = formatChoiceApprovalDelta(choice.deltas);
+      const approvalClass = getDeltaClass(choice.deltas.approval, "approval");
       const summaryText =
         controls.choiceSummaries[choice.id] ?? formatChoiceSummary(choice.deltas);
 
@@ -338,7 +341,10 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
           <div class="choice-content">
             <div class="choice-header">
               <span class="choice-label">${escapeHtml(choice.label)}</span>
-              <span class="choice-treasury ${treasuryClass}">${escapeHtml(treasuryText)}</span>
+              <span class="choice-deltas">
+                <span class="choice-treasury ${treasuryClass}">${escapeHtml(treasuryText)}</span>
+                <span class="choice-approval ${approvalClass}">${escapeHtml(approvalText)}</span>
+              </span>
             </div>
             <span class="choice-summary">${escapeHtml(summaryText)}</span>
           </div>

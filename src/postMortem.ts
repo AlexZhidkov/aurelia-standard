@@ -73,6 +73,16 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
     return describeLegacyVerdict(run.status);
   }
 
+  if (run.status === "WON") {
+    return {
+      badge: "Sound-Money Mandate",
+      title: "Re-elected on the Gold Standard",
+      detail:
+        "You defended convertibility, held the Money Supply steady, cleared foreign debt, and expanded Real Capital to win a decisive Year 4 democratic mandate.",
+      tone: "victory",
+    };
+  }
+
   if (run.status === "ELECTION_LOST") {
     const soundMoneyIntact =
       run.turn === 16 &&

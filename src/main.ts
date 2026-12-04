@@ -411,7 +411,12 @@ function renderPostMortem(run: GameRun): string {
     })
     .join("");
 
-  const badgeClass = outcome.tone === "honorable" ? "honorable" : "crisis";
+  const badgeClass =
+    outcome.tone === "honorable"
+      ? "honorable"
+      : outcome.tone === "victory"
+        ? "victory"
+        : "crisis";
 
   return `
     <section class="postmortem">

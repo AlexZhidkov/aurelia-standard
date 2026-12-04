@@ -1,4 +1,10 @@
-import { clamp, getNominalGdp } from "./engine.ts";
+import {
+  clamp,
+  formatTurnCalendar,
+  getMandateReadinessIndicators,
+  getNominalGdp,
+  type MandateReadinessIndicators,
+} from "./engine.ts";
 import type { GameRun } from "./types.ts";
 
 export type ApprovalTone = "danger" | "warning" | "caution" | "stable" | "propaganda";
@@ -17,6 +23,8 @@ export interface StatusStripSnapshot {
   approvalDeltaSign: "pos" | "neg" | "neutral";
   approvalTone: ApprovalTone;
   approvalCue: string;
+  year4Emphasis: boolean;
+  mandateIndicators: MandateReadinessIndicators;
 }
 
 export function escapeHtml(text: string): string {
@@ -29,7 +37,7 @@ export function escapeHtml(text: string): string {
 }
 
 function getApprovalTone(roundedApproval: number): Exclude<ApprovalTone, "propaganda"> {
-  if (roundedApproval <= 25) return "danger";
+  if (roundedApproval < 25) return "danger";
   if (roundedApproval < 50) return "warning";
   if (roundedApproval <= 55) return "caution";
   return "stable";
@@ -37,7 +45,7 @@ function getApprovalTone(roundedApproval: number): Exclude<ApprovalTone, "propag
 
 const APPROVAL_CUES: Record<ApprovalTone, string> = {
   propaganda: "Press Censorship Active",
-  danger: "Near 15% coup danger",
+  danger: "Regime Stability Critical",
   warning: "Below 50% election",
   caution: "Near 50% election",
   stable: "Above 50% election",
@@ -72,6 +80,8 @@ export function getStatusStripViewModel(run: GameRun): StatusStripSnapshot {
     }
   }
 
+  const mandateIndicators = getMandateReadinessIndicators(run);
+
   const approvalCensored =
     run.phase === "AUTHORITARIAN_OVERTIME" && (run.flags.pressCensoredTurns ?? 0) > 0;
 
@@ -90,6 +100,8 @@ export function getStatusStripViewModel(run: GameRun): StatusStripSnapshot {
       approvalDeltaSign: "neutral",
       approvalTone: "propaganda",
       approvalCue: APPROVAL_CUES.propaganda,
+      year4Emphasis: false,
+      mandateIndicators,
     };
   }
 
@@ -112,6 +124,12 @@ export function getStatusStripViewModel(run: GameRun): StatusStripSnapshot {
   }
 
   const approvalTone = getApprovalTone(roundedApproval);
+  const isYear4 =
+    run.phase === "TERM_1" && formatTurnCalendar(run.turn, run.maxTurns).year === 4;
+  const year4Emphasis = isYear4 && approvalTone === "warning";
+  const approvalCue = year4Emphasis
+    ? "Year 4 Election Risk — Below 50%"
+    : APPROVAL_CUES[approvalTone];
 
   return {
     treasury,
@@ -126,20 +144,74 @@ export function getStatusStripViewModel(run: GameRun): StatusStripSnapshot {
     approvalDeltaText,
     approvalDeltaSign,
     approvalTone,
-    approvalCue: APPROVAL_CUES[approvalTone],
+    approvalCue,
+    year4Emphasis,
+    mandateIndicators,
   };
 }
 
+type PillTone = "ok" | "warn" | "danger";
+
+const CAPITAL_TONES: Record<MandateReadinessIndicators["capitalStatus"], PillTone> = {
+  "Expanding / Intact": "ok",
+  Eroding: "warn",
+  "Contracting Severely": "danger",
+};
+
+const MARKET_TONES: Record<MandateReadinessIndicators["marketStatus"], PillTone> = {
+  Clear: "ok",
+  "Informal Leakage": "warn",
+  "Shelves Strained": "danger",
+};
+
+const PRICE_TONES: Record<MandateReadinessIndicators["pricePressure"], PillTone> = {
+  Stable: "ok",
+  "Street Prices Heating Up": "danger",
+};
+
+const BULLION_TONES: Record<MandateReadinessIndicators["bullionStatus"], PillTone> = {
+  Backed: "ok",
+  "Bullion Thinning": "warn",
+  "Convertibility Suspended": "danger",
+};
+
+function renderMandatePill(
+  key: string,
+  label: string,
+  value: string,
+  tone: PillTone,
+): string {
+  return `<span class="mandate-pill mandate-pill-${tone}" data-pill="${key}"><span class="mandate-pill-label">${escapeHtml(label)}:</span> <span class="mandate-pill-value">${escapeHtml(value)}</span></span>`;
+}
+
+function renderMandateCues(indicators: MandateReadinessIndicators): string {
+  return `
+    <div class="mandate-cues" aria-label="Mandate and Economic Conditions">
+      ${renderMandatePill("productive-base", "Productive Base", indicators.capitalStatus, CAPITAL_TONES[indicators.capitalStatus])}
+      ${renderMandatePill("market-integrity", "Market Integrity", indicators.marketStatus, MARKET_TONES[indicators.marketStatus])}
+      ${renderMandatePill("street-price-pressure", "Street-Price Pressure", indicators.pricePressure, PRICE_TONES[indicators.pricePressure])}
+      ${renderMandatePill("monetary-backing", "Monetary Backing", indicators.bullionStatus, BULLION_TONES[indicators.bullionStatus])}
+    </div>
+  `;
+}
+
 /**
- * Renders the top Status Strip (Treasury, Approval Rating, Money Supply, Nominal GDP).
+ * Renders the top Status Strip (Treasury, Approval Rating, Money Supply, Nominal GDP)
+ * and compact qualitative Mandate-readiness cues.
  * Accepts only resolved GameRun state so pending Decision Desk controls never live-preview.
  */
 export function renderStatusStrip(run: GameRun): string {
   const vm = getStatusStripViewModel(run);
   const thresholdMarks = vm.approvalCensored
     ? ""
-    : `<span class="threshold-mark threshold-coup" style="left: 15%" title="15% Coup Threshold"></span>
-       <span class="threshold-mark threshold-election" style="left: 50%" title="50% Election Threshold"></span>`;
+    : `<span class="threshold-mark threshold-election" style="left: 50%" title="50% Election Threshold"></span>`;
+  const approvalClasses = [
+    "status-item",
+    `status-tone-${vm.approvalTone}`,
+    vm.year4Emphasis ? "approval-year4-emphasis" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return `
     <section class="status-strip" aria-label="Republic Status Strip">
@@ -150,7 +222,7 @@ export function renderStatusStrip(run: GameRun): string {
         </div>
       </div>
 
-      <div class="status-item status-tone-${vm.approvalTone}" data-metric="approval">
+      <div class="${approvalClasses}" data-metric="approval">
         <span class="status-label">Approval Rating</span>
         <div class="status-value-row">
           <span class="status-value">${escapeHtml(vm.approvalDisplay)}</span>
@@ -178,5 +250,6 @@ export function renderStatusStrip(run: GameRun): string {
         </div>
       </div>
     </section>
+    ${renderMandateCues(vm.mandateIndicators)}
   `;
 }

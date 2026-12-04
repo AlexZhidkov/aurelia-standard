@@ -422,4 +422,19 @@ describe("renderActiveDesk", () => {
     expect(borrowingHtml).toMatch(/<button[^>]*id="repay-debt-dec"[^>]*disabled/);
     expect(borrowingHtml).toMatch(/<button[^>]*id="repay-debt-inc"[^>]*disabled/);
   });
+
+  it("displays exact signed Approval +/-N beside Treasury +/-N on every Cabinet Policy Card, Shock, and Crisis choice without duplicated approval labels", () => {
+    for (const kind of ["routine", "shock", "crisis"] as const) {
+      const run = makeActiveRun("fiat-trap-4y", kind);
+      const html = renderActiveDesk(run, makeControls(run));
+
+      expect(html).toContain("Treasury -90");
+      expect(html).toContain("Approval +4");
+      expect(html).toContain("Treasury +10");
+      expect(html).toContain("Approval -3");
+      expect(html).toContain("Treasury 0");
+      expect(html).toContain("Approval 0");
+      expect(html).not.toMatch(/public approval|popular support|political backlash/i);
+    }
+  });
 });

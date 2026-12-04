@@ -19,6 +19,20 @@ function makeRun(
 }
 
 describe("describePostMortemVerdict", () => {
+  it("renders Sound-Money Mandate verdict for fiat-trap-4y WON", () => {
+    const run = makeRun("fiat-trap-4y", "WON", {
+      turn: 16,
+      finalGrade: "S",
+    });
+    const verdict = describePostMortemVerdict(run);
+    expect(verdict.tone).toBe("victory");
+    expect(verdict.badge).toBe("Sound-Money Mandate");
+    expect(verdict.title).toMatch(/Gold Standard|Re-elected|Mandate/i);
+    expect(verdict.detail).not.toContain("32 quarters");
+    expect(verdict.detail).not.toContain("8 years");
+    expect(verdict.detail).not.toContain("fiat-trap-4y");
+  });
+
   it("renders Honorable Defeat for fiat-trap-4y ELECTION_LOST with sound money intact", () => {
     const run = makeRun("fiat-trap-4y", "ELECTION_LOST", {
       turn: 16,
@@ -164,14 +178,28 @@ function makeHistory(turns: number): TurnHistoryEntry[] {
 }
 
 describe("renderPostMortemChartSvg", () => {
-  it("renders 16-turn run without a Term 2 boundary marker", () => {
-    const svg = renderPostMortemChartSvg(makeHistory(16));
-    expect(svg).toContain("Turn 1");
-    expect(svg).toContain("Turn 16");
-    expect(svg).not.toContain("T16 · Term 2");
+  it("renders variable-length Term 1 runs (5 and 16 turns) without Term 2 boundary marker or scenario IDs", () => {
+    const svg5 = renderPostMortemChartSvg(makeHistory(5));
+    expect(svg5).toContain("Turn 1");
+    expect(svg5).toContain("Turn 5");
+    expect(svg5).not.toContain("T16 · Term 2");
+    expect(svg5).not.toContain("fiat-trap-4y");
+    expect(svg5).not.toContain("mvp-first-cut-8y");
+
+    const svg16 = renderPostMortemChartSvg(makeHistory(16));
+    expect(svg16).toContain("Turn 1");
+    expect(svg16).toContain("Turn 16");
+    expect(svg16).not.toContain("T16 · Term 2");
   });
 
-  it("renders variable-length Overtime runs (22 and 32 turns) with Term 2 boundary marker", () => {
+  it("renders variable-length Overtime runs (17, 22, and 32 turns) with Term 2 boundary marker and no scenario IDs", () => {
+    const svg17 = renderPostMortemChartSvg(makeHistory(17), { isOvertime: true });
+    expect(svg17).toContain("Turn 1");
+    expect(svg17).toContain("Turn 17");
+    expect(svg17).toContain("T16 · Term 2");
+    expect(svg17).not.toContain("fiat-trap-4y");
+    expect(svg17).not.toContain("mvp-first-cut-8y");
+
     const svg22 = renderPostMortemChartSvg(makeHistory(22), { isOvertime: true });
     expect(svg22).toContain("Turn 1");
     expect(svg22).toContain("Turn 22");
