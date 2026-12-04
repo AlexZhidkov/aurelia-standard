@@ -194,7 +194,7 @@ function validateEvents(events: unknown): string[] {
         if (
           typeof choice.id === "string" &&
           choice.id.includes("decree") &&
-          (d.treasuryCash ?? 0) > 0 &&
+          ((d.treasuryCash ?? 0) > 0 || (d.approval ?? 0) > 0) &&
           (d.realCapital ?? 0) < 0
         ) {
           hasEmergencyDecree = true;

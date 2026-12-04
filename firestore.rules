@@ -25,30 +25,29 @@ service cloud.firestore {
     //
     // Collection: users/{uid}/runs/{runId}
     //   Document ID: runId (must match data.id)
-    //   Required fields:
+    //   Clean-slate schema matching GameRun in src/types.ts (all 20 fields required):
     //     - id: string (1..128 chars, immutable, must equal runId)
-    //     - scenarioId: string ('mvp-first-cut-8y' | 'fiat-trap-4y')
+    //     - scenarioId: string ('mvp-first-cut-8y' | 'fiat-trap-4y', immutable)
     //     - phase: string ('TERM_1' | 'AUTHORITARIAN_OVERTIME')
     //     - turn: int (1..33)
     //     - maxTurns: int (16 | 32)
     //     - status: string ('ACTIVE' | 'WON' | 'ECONOMIC_COLLAPSE_INFLATION' |
     //                       'ECONOMIC_COLLAPSE_CAPITAL' | 'POLITICAL_COUP' |
     //                       'ELECTION_LOST' | 'REGIME_COLLAPSE' | 'SOVEREIGN_DEFAULT')
-    //     - vars: map (max 50 keys)
-    //     - flags: map (max 50 keys)
-    //     - cantillonQueue: list (max 100 items)
-    //     - shocks: list or map (max 50 items/keys)
-    //     - history: list (max 33 items)
-    //     - usedBriefingIds: list (max 200 items)
-    //     - updatedAt: timestamp | int (>= 0) | ISO date string (max 35 chars)
-    //   Optional fields:
-    //     - endReason: string (max 500 chars) | null
-    //     - finalScore: number | null
-    //     - finalGrade: string (max 20 chars) | null
+    //     - endReason: GameStatus | null
+    //     - finalScore: number (>= 0) | null
+    //     - finalGrade: string ('S' | 'A' | 'B' | 'C' | 'D' | 'F') | null
+    //     - vars: EconomicVars map (exact 9 keys)
+    //     - flags: GameFlags map (6 required keys, optional pressCensoredTurns)
+    //     - cantillonQueue: list of CantillonEntry (max 100 items)
+    //     - shocks: ShockTracker map ({ nextShockTurn: int >= 1, usedShockIds: list <= 50 })
     //     - usedRoutineIds: list (max 100 items)
+    //     - usedBriefingIds: list (max 200 items)
+    //     - history: list of TurnHistoryEntry (max 33 items; latest entry validated)
     //     - currentEvent: map (max 50 keys) | null
     //     - currentBriefings: map (max 50 keys) | null
-    //     - createdAt: timestamp | int (>= 0)
+    //     - createdAt: int (>= 0, epoch ms, immutable)
+    //     - updatedAt: int (>= 0, epoch ms)
     //
     // ===============================================================
 
@@ -76,18 +75,14 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(fields);
     }
 
-    // Validate ISO 8601 date string format (with bounded length)
-    function isValidDateString(dateStr) {
-      return dateStr is string &&
-             dateStr.size() <= 35 &&
-             dateStr.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$');
+    // Verify immutable fields are unchanged on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
-    // Validate updatedAt supports Firestore Timestamp, epoch ms int, or ISO string
-    function isValidUpdatedAt(value) {
-      return value is timestamp ||
-             (value is int && value >= 0) ||
-             isValidDateString(value);
+    // Verify a map has exactly the expected keys
+    function hasExactMapKeys(m, keys) {
+      return m is map && m.keys().hasAll(keys) && m.keys().hasOnly(keys);
     }
 
     // ===============================================================
@@ -108,47 +103,131 @@ service cloud.firestore {
              ];
     }
 
-    function isValidGameRun(data, runId) {
-      let requiredFields = [
-        'id',
-        'scenarioId',
-        'phase',
-        'turn',
-        'maxTurns',
-        'status',
-        'vars',
-        'flags',
-        'cantillonQueue',
-        'shocks',
-        'history',
-        'usedBriefingIds',
-        'updatedAt'
+    function isValidEconomicVars(vars) {
+      let keys = [
+        'goldReserves',
+        'moneySupply',
+        'realCapital',
+        'timePreference',
+        'foreignDebt',
+        'approval',
+        'treasuryCash',
+        'priceIndex',
+        'nominalGdp'
       ];
-      let allowedFields = [
+      return hasExactMapKeys(vars, keys) &&
+             vars.goldReserves is number && vars.goldReserves >= 0 &&
+             vars.moneySupply is number && vars.moneySupply >= 0 &&
+             vars.realCapital is number && vars.realCapital >= 0 &&
+             vars.timePreference is number && vars.timePreference >= 0 && vars.timePreference <= 100 &&
+             vars.foreignDebt is number && vars.foreignDebt >= 0 &&
+             vars.approval is number && vars.approval >= 0 && vars.approval <= 100 &&
+             vars.treasuryCash is number && vars.treasuryCash >= 0 &&
+             vars.priceIndex is number && vars.priceIndex >= 0 &&
+             vars.nominalGdp is number && vars.nominalGdp >= 0;
+    }
+
+    function isValidGameFlags(flags) {
+      let requiredKeys = [
+        'goldStandardActive',
+        'goldStandardEverSuspended',
+        'printTurnsCount',
+        'priceControlsTurnsLeft',
+        'blackMarketSeverity',
+        'capitalGrowthPenaltyTurns'
+      ];
+      let allowedKeys = requiredKeys.concat(['pressCensoredTurns']);
+      return flags is map &&
+             flags.keys().hasAll(requiredKeys) &&
+             flags.keys().hasOnly(allowedKeys) &&
+             flags.goldStandardActive is bool &&
+             flags.goldStandardEverSuspended is bool &&
+             flags.printTurnsCount is int && flags.printTurnsCount >= 0 &&
+             flags.priceControlsTurnsLeft is int && flags.priceControlsTurnsLeft >= 0 &&
+             flags.blackMarketSeverity is number && flags.blackMarketSeverity >= 0 &&
+             flags.capitalGrowthPenaltyTurns is int && flags.capitalGrowthPenaltyTurns >= 0 &&
+             (!('pressCensoredTurns' in flags) ||
+              (flags.pressCensoredTurns is int && flags.pressCensoredTurns >= 0));
+    }
+
+    function isValidShockTracker(shocks) {
+      let keys = ['nextShockTurn', 'usedShockIds'];
+      return hasExactMapKeys(shocks, keys) &&
+             shocks.nextShockTurn is int && shocks.nextShockTurn >= 1 &&
+             shocks.usedShockIds is list && shocks.usedShockIds.size() <= 50;
+    }
+
+    function isValidCantillonEntry(entry) {
+      let keys = ['dueTurn', 'moneyAdded'];
+      return hasExactMapKeys(entry, keys) &&
+             entry.dueTurn is int && entry.dueTurn >= 1 &&
+             entry.moneyAdded is number && entry.moneyAdded >= 0;
+    }
+
+    function isValidHistoryEntry(entry) {
+      let keys = [
+        'turn',
+        'decisionTitle',
+        'taxRate',
+        'moneyPrinted',
+        'loanTaken',
+        'debtRepaid',
+        'taxRevenue',
+        'inflationRate',
+        'realCapital',
+        'nominalGdp',
+        'moneySupply',
+        'approval',
+        'treasuryCash',
+        'foreignDebt',
+        'goldStandardActive',
+        'conceptTags'
+      ];
+      return hasExactMapKeys(entry, keys) &&
+             entry.turn is int && entry.turn >= 1 && entry.turn <= 33 &&
+             entry.decisionTitle is string && entry.decisionTitle.size() > 0 && entry.decisionTitle.size() <= 200 &&
+             entry.taxRate is number && entry.taxRate >= 0 && entry.taxRate <= 100 &&
+             entry.moneyPrinted is number && entry.moneyPrinted >= 0 &&
+             entry.loanTaken is number && entry.loanTaken >= 0 &&
+             entry.debtRepaid is number && entry.debtRepaid >= 0 &&
+             entry.taxRevenue is number && entry.taxRevenue >= 0 &&
+             entry.inflationRate is number &&
+             entry.realCapital is number && entry.realCapital >= 0 &&
+             entry.nominalGdp is number && entry.nominalGdp >= 0 &&
+             entry.moneySupply is number && entry.moneySupply >= 0 &&
+             entry.approval is number && entry.approval >= 0 && entry.approval <= 100 &&
+             entry.treasuryCash is number && entry.treasuryCash >= 0 &&
+             entry.foreignDebt is number && entry.foreignDebt >= 0 &&
+             entry.goldStandardActive is bool &&
+             entry.conceptTags is list && entry.conceptTags.size() <= 10;
+    }
+
+    function isValidGameRun(data, runId) {
+      let allFields = [
         'id',
         'scenarioId',
         'phase',
         'turn',
         'maxTurns',
         'status',
-        'vars',
-        'flags',
-        'cantillonQueue',
-        'shocks',
-        'history',
-        'usedBriefingIds',
-        'updatedAt',
         'endReason',
         'finalScore',
         'finalGrade',
+        'vars',
+        'flags',
+        'cantillonQueue',
+        'shocks',
         'usedRoutineIds',
+        'usedBriefingIds',
+        'history',
         'currentEvent',
         'currentBriefings',
-        'createdAt'
+        'createdAt',
+        'updatedAt'
       ];
 
-      return hasRequiredFields(requiredFields) &&
-             hasOnlyAllowedFields(allowedFields) &&
+      return hasRequiredFields(allFields) &&
+             hasOnlyAllowedFields(allFields) &&
              data.id is string &&
              data.id.size() > 0 &&
              data.id.size() <= 128 &&
@@ -163,26 +242,28 @@ service cloud.firestore {
              data.maxTurns is int &&
              data.maxTurns in [16, 32] &&
              isValidRunStatus(data.status) &&
-             data.vars is map &&
-             data.vars.keys().size() <= 50 &&
-             data.flags is map &&
-             data.flags.keys().size() <= 50 &&
+             (data.endReason == null || isValidRunStatus(data.endReason)) &&
+             (data.finalScore == null || data.finalScore is number) &&
+             (data.finalGrade == null || (data.finalGrade is string && data.finalGrade in ['S', 'A', 'B', 'C', 'D', 'F'])) &&
+             isValidEconomicVars(data.vars) &&
+             isValidGameFlags(data.flags) &&
              data.cantillonQueue is list &&
              data.cantillonQueue.size() <= 100 &&
-             ((data.shocks is list && data.shocks.size() <= 50) ||
-              (data.shocks is map && data.shocks.keys().size() <= 50)) &&
-             data.history is list &&
-             data.history.size() <= 33 &&
+             (data.cantillonQueue.size() == 0 || isValidCantillonEntry(data.cantillonQueue[data.cantillonQueue.size() - 1])) &&
+             isValidShockTracker(data.shocks) &&
+             data.usedRoutineIds is list &&
+             data.usedRoutineIds.size() <= 100 &&
              data.usedBriefingIds is list &&
              data.usedBriefingIds.size() <= 200 &&
-             isValidUpdatedAt(data.updatedAt) &&
-             (!('endReason' in data) || data.endReason == null || (data.endReason is string && data.endReason.size() <= 500)) &&
-             (!('finalScore' in data) || data.finalScore == null || data.finalScore is number) &&
-             (!('finalGrade' in data) || data.finalGrade == null || (data.finalGrade is string && data.finalGrade.size() <= 20)) &&
-             (!('usedRoutineIds' in data) || (data.usedRoutineIds is list && data.usedRoutineIds.size() <= 100)) &&
-             (!('currentEvent' in data) || data.currentEvent == null || (data.currentEvent is map && data.currentEvent.keys().size() <= 50)) &&
-             (!('currentBriefings' in data) || data.currentBriefings == null || (data.currentBriefings is map && data.currentBriefings.keys().size() <= 50)) &&
-             (!('createdAt' in data) || data.createdAt is timestamp || (data.createdAt is int && data.createdAt >= 0));
+             data.history is list &&
+             data.history.size() <= 33 &&
+             (data.history.size() == 0 || isValidHistoryEntry(data.history[data.history.size() - 1])) &&
+             (data.currentEvent == null || (data.currentEvent is map && data.currentEvent.keys().size() <= 50)) &&
+             (data.currentBriefings == null || (data.currentBriefings is map && data.currentBriefings.keys().size() <= 50)) &&
+             data.createdAt is int &&
+             data.createdAt >= 0 &&
+             data.updatedAt is int &&
+             data.updatedAt >= 0;
     }
 
     // ===============================================================
@@ -224,7 +305,9 @@ service cloud.firestore {
     match /users/{uid}/runs/{runId} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid) && isValidGameRun(request.resource.data, runId);
-      allow update: if isOwner(uid) && isValidGameRun(request.resource.data, runId);
+      allow update: if isOwner(uid) &&
+                    isValidGameRun(request.resource.data, runId) &&
+                    areImmutableFieldsUnchanged(['id', 'scenarioId', 'createdAt']);
       allow delete: if isOwner(uid);
     }
   }
