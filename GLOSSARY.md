@@ -60,6 +60,10 @@ _Avoid_: mood, tier
 A single player's active or completed playthrough of a Scenario.
 _Avoid_: save file, session
 
+**Decree Beat**:
+The brief (~1.2s), silent post-enactment beat after closing a Quarter—displaying the `DECREE ENACTED` (or `EMERGENCY DECREE`) ink stamp and Status Strip delta callouts before the next Quarter loads.
+_Avoid_: turn animation, transition screen, cutscene
+
 **Post-Mortem**:
 The end-of-run reveal showing hidden economic curves, Society Grade (S–F), and the Austrian Concept Audit.
 _Avoid_: game over screen, summary

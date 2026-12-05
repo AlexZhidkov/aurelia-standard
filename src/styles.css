@@ -509,6 +509,82 @@ body {
   background: var(--accent);
 }
 
+/* Decree Beat: Status Strip & Mandate Pill Highlights */
+@keyframes decreeDeltaIn {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mandatePillShift {
+  0% {
+    transform: scale(0.96);
+  }
+  45% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.status-strip-beat .status-item-beat {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 -2px 0 var(--rule-strong);
+}
+
+.status-delta-beat {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.38rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--rule);
+  font-weight: 700;
+}
+
+.status-delta-beat.delta-pos {
+  background: var(--positive-soft);
+  border-color: var(--positive-border);
+}
+
+.status-delta-beat.delta-neg {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.mandate-pill-shifted {
+  box-shadow: inset 0 0 0 1.5px var(--rule-strong);
+  font-weight: 600;
+}
+
+.mandate-pill-shifted.mandate-pill-danger {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.mandate-pill-shifted.mandate-pill-warn {
+  box-shadow: inset 0 0 0 1.5px var(--caution);
+}
+
+.mandate-pill-shifted.mandate-pill-ok {
+  box-shadow: inset 0 0 0 1.5px var(--positive);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-delta-beat {
+    animation: decreeDeltaIn 280ms var(--ease-out) both;
+  }
+
+  .mandate-pill-shifted {
+    animation: mandatePillShift 420ms var(--ease-out) both;
+  }
+}
+
 /* Sticky Mobile Segmented Control */
 .mobile-tabs {
   position: sticky;
@@ -692,10 +768,96 @@ body {
 
 /* Decision Desk */
 .decision-desk {
+  position: relative;
   background: var(--surface-card);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   padding: 1.15rem 1.1rem 0;
+}
+
+/* Decree Beat Ink Stamp Overlay */
+@keyframes decreeStampSlam {
+  0% {
+    opacity: 0;
+    transform: rotate(-10deg) scale(1.65);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-4deg) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-5deg) scale(1);
+  }
+}
+
+.decision-desk.is-decree-beat {
+  cursor: pointer;
+}
+
+.decree-stamp-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  background: rgba(245, 246, 244, 0.72);
+  backdrop-filter: blur(1.5px);
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.decree-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.45rem;
+  border: 3px solid var(--positive);
+  outline: 1.5px solid var(--positive);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--positive);
+  transform: rotate(-5deg) scale(1);
+  box-shadow: 0 8px 24px rgba(18, 24, 32, 0.14);
+  user-select: none;
+}
+
+.decree-stamp.is-overtime-stamp {
+  border-color: var(--accent);
+  outline-color: var(--accent);
+  color: var(--accent);
+  background: rgba(253, 242, 242, 0.96);
+}
+
+.decree-stamp-label {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.decree-skip-hint {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .decree-stamp {
+    animation: decreeStampSlam 340ms var(--ease-out) both;
+  }
 }
 
 .event-badge {

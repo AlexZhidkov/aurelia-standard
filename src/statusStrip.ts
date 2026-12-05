@@ -1,3 +1,4 @@
+import type { DecreeBeatState, FormattedMetricDelta } from "./decreeBeat.ts";
 import {
   clamp,
   formatTurnCalendar,
@@ -180,19 +181,35 @@ function renderMandatePill(
   label: string,
   value: string,
   tone: PillTone,
+  shifted = false,
 ): string {
-  return `<span class="mandate-pill mandate-pill-${tone}" data-pill="${key}"><span class="mandate-pill-label">${escapeHtml(label)}:</span> <span class="mandate-pill-value">${escapeHtml(value)}</span></span>`;
+  const classes = ["mandate-pill", `mandate-pill-${tone}`, shifted ? "mandate-pill-shifted" : ""]
+    .filter(Boolean)
+    .join(" ");
+  const shiftedAttr = shifted ? ' data-shifted="true"' : "";
+  return `<span class="${classes}" data-pill="${key}"${shiftedAttr}><span class="mandate-pill-label">${escapeHtml(label)}:</span> <span class="mandate-pill-value">${escapeHtml(value)}</span></span>`;
 }
 
-function renderMandateCues(indicators: MandateReadinessIndicators): string {
+function renderMandateCues(
+  indicators: MandateReadinessIndicators,
+  decreeBeat?: DecreeBeatState | null,
+): string {
+  const shifts = decreeBeat?.mandateShifts;
   return `
-    <div class="mandate-cues" aria-label="Mandate and Economic Conditions">
-      ${renderMandatePill("productive-base", "Productive Base", indicators.capitalStatus, CAPITAL_TONES[indicators.capitalStatus])}
-      ${renderMandatePill("market-integrity", "Market Integrity", indicators.marketStatus, MARKET_TONES[indicators.marketStatus])}
-      ${renderMandatePill("street-price-pressure", "Street-Price Pressure", indicators.pricePressure, PRICE_TONES[indicators.pricePressure])}
-      ${renderMandatePill("monetary-backing", "Monetary Backing", indicators.bullionStatus, BULLION_TONES[indicators.bullionStatus])}
+    <div class="mandate-cues${decreeBeat ? " mandate-cues-beat" : ""}" aria-label="Mandate and Economic Conditions">
+      ${renderMandatePill("productive-base", "Productive Base", indicators.capitalStatus, CAPITAL_TONES[indicators.capitalStatus], Boolean(shifts?.productiveBase))}
+      ${renderMandatePill("market-integrity", "Market Integrity", indicators.marketStatus, MARKET_TONES[indicators.marketStatus], Boolean(shifts?.marketIntegrity))}
+      ${renderMandatePill("street-price-pressure", "Street-Price Pressure", indicators.pricePressure, PRICE_TONES[indicators.pricePressure], Boolean(shifts?.streetPricePressure))}
+      ${renderMandatePill("monetary-backing", "Monetary Backing", indicators.bullionStatus, BULLION_TONES[indicators.bullionStatus], Boolean(shifts?.monetaryBacking))}
     </div>
   `;
+}
+
+function renderStatusDelta(delta: FormattedMetricDelta, highlight: boolean): string {
+  const classes = ["status-delta", `delta-${delta.sign}`, highlight ? "status-delta-beat" : ""]
+    .filter(Boolean)
+    .join(" ");
+  return `<span class="${classes}">${escapeHtml(delta.text)}</span>`;
 }
 
 /**
@@ -200,25 +217,42 @@ function renderMandateCues(indicators: MandateReadinessIndicators): string {
  * and compact qualitative Mandate-readiness cues.
  * Accepts only resolved GameRun state so pending Decision Desk controls never live-preview.
  */
-export function renderStatusStrip(run: GameRun): string {
+export function renderStatusStrip(run: GameRun, decreeBeat?: DecreeBeatState | null): string {
   const vm = getStatusStripViewModel(run);
   const thresholdMarks = vm.approvalCensored
     ? ""
     : `<span class="threshold-mark threshold-election" style="left: 50%" title="50% Election Threshold"></span>`;
+  const isBeat = Boolean(decreeBeat);
+  const beatItemClass = isBeat ? " status-item-beat" : "";
   const approvalClasses = [
     "status-item",
     `status-tone-${vm.approvalTone}`,
     vm.year4Emphasis ? "approval-year4-emphasis" : "",
+    isBeat ? "status-item-beat" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
+  const treasuryDeltaHtml = decreeBeat
+    ? renderStatusDelta(decreeBeat.treasuryDelta, true)
+    : "";
+  const approvalDeltaHtml = decreeBeat
+    ? renderStatusDelta(decreeBeat.approvalDelta, true)
+    : renderStatusDelta({ text: vm.approvalDeltaText, sign: vm.approvalDeltaSign }, false);
+  const moneySupplyDeltaHtml = decreeBeat
+    ? renderStatusDelta(decreeBeat.moneySupplyDelta, true)
+    : "";
+  const nominalGdpDeltaHtml = decreeBeat
+    ? renderStatusDelta(decreeBeat.nominalGdpDelta, true)
+    : renderStatusDelta({ text: vm.nominalGdpDeltaText, sign: vm.nominalGdpDeltaSign }, false);
+
   return `
-    <section class="status-strip" aria-label="Republic Status Strip">
-      <div class="status-item status-tone-normal" data-metric="treasury">
+    <section class="status-strip${isBeat ? " status-strip-beat" : ""}" aria-label="Republic Status Strip">
+      <div class="status-item status-tone-normal${beatItemClass}" data-metric="treasury">
         <span class="status-label">Treasury</span>
         <div class="status-value-row">
           <span class="status-value">${vm.treasury}</span>
+          ${treasuryDeltaHtml}
         </div>
       </div>
 
@@ -226,7 +260,7 @@ export function renderStatusStrip(run: GameRun): string {
         <span class="status-label">Approval Rating</span>
         <div class="status-value-row">
           <span class="status-value">${escapeHtml(vm.approvalDisplay)}</span>
-          <span class="status-delta delta-${vm.approvalDeltaSign}">${escapeHtml(vm.approvalDeltaText)}</span>
+          ${approvalDeltaHtml}
         </div>
         <div class="approval-meter" aria-hidden="true">
           <div class="approval-meter-fill" style="width: ${vm.approvalMeterPercent}%"></div>
@@ -235,21 +269,22 @@ export function renderStatusStrip(run: GameRun): string {
         <span class="status-cue">${escapeHtml(vm.approvalCue)}</span>
       </div>
 
-      <div class="status-item status-tone-normal" data-metric="money-supply">
+      <div class="status-item status-tone-normal${beatItemClass}" data-metric="money-supply">
         <span class="status-label">Money Supply</span>
         <div class="status-value-row">
           <span class="status-value">${vm.moneySupply}</span>
+          ${moneySupplyDeltaHtml}
         </div>
       </div>
 
-      <div class="status-item status-tone-normal" data-metric="nominal-gdp">
+      <div class="status-item status-tone-normal${beatItemClass}" data-metric="nominal-gdp">
         <span class="status-label">Nominal GDP</span>
         <div class="status-value-row">
           <span class="status-value">${escapeHtml(vm.nominalGdpDisplay)}</span>
-          <span class="status-delta delta-${vm.nominalGdpDeltaSign}">${escapeHtml(vm.nominalGdpDeltaText)}</span>
+          ${nominalGdpDeltaHtml}
         </div>
       </div>
     </section>
-    ${renderMandateCues(vm.mandateIndicators)}
+    ${renderMandateCues(vm.mandateIndicators, decreeBeat)}
   `;
 }

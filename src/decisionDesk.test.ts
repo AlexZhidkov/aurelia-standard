@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createInitialRunState, formatChoiceSummary } from "./engine.ts";
+import { createDecreeBeat } from "./decreeBeat.ts";
+import { createInitialRunState, formatChoiceSummary, resolveTurn } from "./engine.ts";
 import {
   createTurnDeskControls,
   getDebtRepaymentOptions,
@@ -439,5 +440,48 @@ describe("renderActiveDesk", () => {
       expect(html).toContain("Approval 0");
       expect(html).not.toMatch(/public approval|popular support|political backlash/i);
     }
+  });
+
+  it("renders DECREE ENACTED and EMERGENCY DECREE ink stamps on the active Cabinet Policy Card during Decree Beat", () => {
+    const previous = makeActiveRun("fiat-trap-4y");
+    const resolved = resolveTurn(previous, {
+      choiceId: "c-windfall",
+      choiceTitle: "Auction State Concessions",
+      choiceDeltas: { treasuryCash: 10, approval: -3 },
+      taxRate: 15,
+      moneyPrinted: 0,
+      emergencyActions: {},
+    });
+    const beat = createDecreeBeat(previous, resolved);
+
+    const html = renderActiveDesk(
+      previous,
+      makeControls(previous, { submitting: true }),
+      beat,
+    );
+
+    expect(html).toContain("decision-desk desk-pane");
+    expect(html).toContain("is-decree-beat");
+    expect(html).toContain("DECREE ENACTED");
+    expect(html).toContain("Click or press Space to continue");
+    expect(html).toContain("status-strip-beat");
+    expect(html).toContain("Opening Dispatch");
+    expect(html).toContain("Cabinet Budget Deliberation");
+
+    const overtimePrev = {
+      ...previous,
+      phase: "AUTHORITARIAN_OVERTIME" as const,
+      turn: 18,
+      maxTurns: 32,
+    };
+    const overtimeBeat = createDecreeBeat(overtimePrev, resolved);
+    const overtimeHtml = renderActiveDesk(
+      overtimePrev,
+      makeControls(overtimePrev, { submitting: true }),
+      overtimeBeat,
+    );
+
+    expect(overtimeHtml).toContain("EMERGENCY DECREE");
+    expect(overtimeHtml).toContain("is-overtime-stamp");
   });
 });

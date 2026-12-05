@@ -5,6 +5,11 @@ import {
   fetchRegimeBriefing,
 } from "./contentRepository.ts";
 import {
+  createDecreeBeat,
+  DECREE_BEAT_DURATION_MS,
+  type DecreeBeatState,
+} from "./decreeBeat.ts";
+import {
   createTurnDeskControls,
   escapeHtml,
   getNextAffordableDebtRepayment,
@@ -58,6 +63,7 @@ interface AppState {
   takeForeignLoan: boolean;
   debtRepaid: number;
   enactPriceControls: boolean;
+  decreeBeat: DecreeBeatState | null;
 }
 
 const state: AppState = {
@@ -76,10 +82,42 @@ const state: AppState = {
   takeForeignLoan: false,
   debtRepaid: 0,
   enactPriceControls: false,
+  decreeBeat: null,
 };
 
 function resetDecisionControls(run: GameRun): void {
   Object.assign(state, createTurnDeskControls(run));
+}
+
+function playDecreeBeat(beat: DecreeBeatState): Promise<void> {
+  state.decreeBeat = beat;
+  render();
+  window.scrollTo(0, 0);
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timerId);
+      document.removeEventListener("click", handleSkipClick);
+      document.removeEventListener("keydown", handleSkipKey);
+      state.decreeBeat = null;
+      resolve();
+    };
+
+    const handleSkipClick = () => finish();
+    const handleSkipKey = (e: KeyboardEvent) => {
+      if (e.code === "Space" || e.key === " ") {
+        e.preventDefault();
+        finish();
+      }
+    };
+
+    const timerId = window.setTimeout(finish, DECREE_BEAT_DURATION_MS);
+    document.addEventListener("click", handleSkipClick);
+    document.addEventListener("keydown", handleSkipKey);
+  });
 }
 
 async function loadPostMortemConcepts(run: GameRun): Promise<void> {
@@ -232,8 +270,9 @@ async function handleAdvanceTurn(): Promise<void> {
   render();
 
   let advanced = false;
+  const previousRun = state.run;
   try {
-    const resolved = resolveTurn(state.run, {
+    const resolved = resolveTurn(previousRun, {
       choiceId: chosen.id,
       choiceTitle: chosen.label,
       choiceDeltas: chosen.deltas,
@@ -255,8 +294,9 @@ async function handleAdvanceTurn(): Promise<void> {
         currentBriefings: null,
       };
       await saveRun(state.uid, finishedRun);
-      state.run = finishedRun;
       await loadPostMortemConcepts(finishedRun);
+      await playDecreeBeat(createDecreeBeat(previousRun, resolved));
+      state.run = finishedRun;
       state.submitting = false;
       render();
       window.scrollTo(0, 0);
@@ -313,6 +353,7 @@ async function handleAdvanceTurn(): Promise<void> {
     };
 
     await saveRun(state.uid, nextRun);
+    await playDecreeBeat(createDecreeBeat(previousRun, resolved));
     state.run = nextRun;
     resetDecisionControls(nextRun);
     advanced = true;
@@ -327,6 +368,7 @@ async function handleAdvanceTurn(): Promise<void> {
       state.error = "Unable to close the quarterly session right now. Please try again.";
     }
   } finally {
+    state.decreeBeat = null;
     state.submitting = false;
     render();
     if (advanced) {
@@ -527,7 +569,7 @@ function render(): void {
       <main>
         ${
           state.run.status === "ACTIVE"
-            ? renderActiveDesk(state.run, state)
+            ? renderActiveDesk(state.run, state, state.decreeBeat)
             : renderPostMortem(state.run)
         }
       </main>

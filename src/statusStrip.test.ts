@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createDecreeBeat } from "./decreeBeat.ts";
 import { createInitialRunState, resolveTurn } from "./engine.ts";
 import { getStatusStripViewModel, renderStatusStrip } from "./statusStrip.ts";
 
@@ -211,5 +212,29 @@ describe("renderStatusStrip", () => {
     expect(html).not.toContain("88.4");
     expect(html).not.toContain("450");
     expect(html).not.toContain("11%");
+  });
+
+  it("highlights Treasury, Approval, Money Supply, Nominal GDP deltas and shifted Mandate pills during Decree Beat", () => {
+    const initial = createInitialRunState("beat-strip", "fiat-trap-4y", () => 0);
+    const resolved = resolveTurn(initial, {
+      choiceId: "stimulus",
+      choiceTitle: "Print & Spend",
+      choiceDeltas: { treasuryCash: -50, approval: 4 },
+      taxRate: 15,
+      moneyPrinted: 150,
+      emergencyActions: { suspendGold: true },
+    });
+
+    const beat = createDecreeBeat(initial, resolved);
+    const html = renderStatusStrip(resolved, beat);
+
+    expect(html).toContain("status-strip-beat");
+    expect(html).toContain("status-delta-beat");
+    expect(html).toContain(beat.treasuryDelta.text);
+    expect(html).toContain("+150");
+    expect(html).toContain(beat.approvalDelta.text);
+    expect(html).toContain(beat.nominalGdpDelta.text);
+    expect(html).toMatch(/mandate-pill[^>]*mandate-pill-shifted[^>]*data-pill="monetary-backing"/);
+    expect(html).not.toMatch(/mandate-pill-shifted[^>]*data-pill="productive-base"/);
   });
 });

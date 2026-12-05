@@ -1,3 +1,4 @@
+import type { DecreeBeatState } from "./decreeBeat.ts";
 import {
   evaluateTurnFundability,
   formatChoiceApprovalDelta,
@@ -290,7 +291,11 @@ export function renderBudgetLedger(
   `;
 }
 
-export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): string {
+export function renderActiveDesk(
+  run: GameRun,
+  controls: DecisionDeskControls,
+  decreeBeat?: DecreeBeatState | null,
+): string {
   const briefings = run.currentBriefings;
   const event = run.currentEvent;
   if (!briefings || !event) {
@@ -369,9 +374,23 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
   const cal = formatTurnCalendar(run.turn, run.maxTurns);
   const briefingsHidden = controls.mobileTab !== "briefings" ? "mobile-hidden" : "";
   const decisionsHidden = controls.mobileTab !== "decisions" ? "mobile-hidden" : "";
+  const statusStripHtml = renderStatusStrip(
+    decreeBeat ? decreeBeat.resolvedRun : run,
+    decreeBeat,
+  );
+  const decreeStampHtml = decreeBeat
+    ? `
+      <div class="decree-stamp-overlay" id="decree-beat-overlay" role="status" aria-live="polite">
+        <div class="decree-stamp${decreeBeat.isOvertime ? " is-overtime-stamp" : ""}">
+          <span class="decree-stamp-label">${escapeHtml(decreeBeat.stampLabel)}</span>
+        </div>
+        <span class="decree-skip-hint">Click or press Space to continue</span>
+      </div>
+    `
+    : "";
 
   return `
-    ${renderStatusStrip(run)}
+    ${statusStripHtml}
     <div class="mobile-tabs" role="tablist" aria-label="Cabinet Views">
       <button type="button" role="tab" aria-selected="${controls.mobileTab === "briefings"}" class="tab-btn ${controls.mobileTab === "briefings" ? "active" : ""}" data-tab="briefings">Briefing Desk</button>
       <button type="button" role="tab" aria-selected="${controls.mobileTab === "decisions"}" class="tab-btn ${controls.mobileTab === "decisions" ? "active" : ""}" data-tab="decisions">Decision Desk</button>
@@ -419,7 +438,8 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
         </button>
       </section>
 
-      <section class="decision-desk desk-pane ${decisionsHidden}" aria-label="Decision Desk">
+      <section class="decision-desk desk-pane ${decisionsHidden}${decreeBeat ? " is-decree-beat" : ""}" aria-label="Decision Desk">
+        ${decreeStampHtml}
         <span class="event-badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>
         <h2 class="event-title">${escapeHtml(event.title)}</h2>
         <p class="event-desc">${escapeHtml(event.description)}</p>
