@@ -212,12 +212,27 @@ export function renderPostMortemMetrics(run: GameRun): string {
   const finalNominalGdp = Math.round(getNominalGdp(finalEntry)).toLocaleString("en-US");
 
   return `
-          <p class="memo-body">
-            Final Nominal GDP: <strong>${finalNominalGdp}</strong> ·
-            Final Real Capital: <strong>${finalEntry.realCapital.toFixed(1)}</strong> ·
-            Money Supply: <strong>${Math.round(finalEntry.moneySupply)}</strong> ·
-            Foreign Debt: <strong>${Math.round(finalEntry.foreignDebt)}</strong> ·
-            Score: <strong>${run.finalScore ?? 0}</strong>
-          </p>
+          <div class="postmortem-metrics" aria-label="Final Economic Metrics">
+            <div class="postmortem-metric">
+              <span class="postmortem-metric-label">Final Nominal GDP:</span>
+              <strong class="postmortem-metric-value">${finalNominalGdp}</strong>
+            </div>
+            <div class="postmortem-metric">
+              <span class="postmortem-metric-label">Final Real Capital:</span>
+              <strong class="postmortem-metric-value">${finalEntry.realCapital.toFixed(1)}</strong>
+            </div>
+            <div class="postmortem-metric">
+              <span class="postmortem-metric-label">Money Supply:</span>
+              <strong class="postmortem-metric-value">${Math.round(finalEntry.moneySupply)}</strong>
+            </div>
+            <div class="postmortem-metric">
+              <span class="postmortem-metric-label">Foreign Debt:</span>
+              <strong class="postmortem-metric-value">${Math.round(finalEntry.foreignDebt)}</strong>
+            </div>
+            <div class="postmortem-metric">
+              <span class="postmortem-metric-label">Score:</span>
+              <strong class="postmortem-metric-value">${run.finalScore ?? 0}</strong>
+            </div>
+          </div>
   `;
 }

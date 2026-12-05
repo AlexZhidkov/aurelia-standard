@@ -421,23 +421,25 @@ function renderPostMortem(run: GameRun): string {
   return `
     <section class="postmortem">
       <div class="outcome-banner verdict-${outcome.tone}">
-        <div>
-          <span class="event-badge ${badgeClass}">${escapeHtml(outcome.badge)}</span>
-          <h2 class="event-title">${escapeHtml(outcome.title)}</h2>
-          <p class="event-desc">${escapeHtml(outcome.detail)}</p>
-          ${renderPostMortemMetrics(run)}
+        <div class="outcome-header">
+          <div class="outcome-copy">
+            <span class="event-badge ${badgeClass}">${escapeHtml(outcome.badge)}</span>
+            <h2 class="event-title">${escapeHtml(outcome.title)}</h2>
+            <p class="event-desc">${escapeHtml(outcome.detail)}</p>
+          </div>
+          <div class="grade-stamp verdict-${outcome.tone}" aria-label="Society Grade">${escapeHtml(run.finalGrade ?? "F")}</div>
         </div>
-        <div class="grade-stamp verdict-${outcome.tone}" aria-label="Society Grade">${escapeHtml(run.finalGrade ?? "F")}</div>
+        ${renderPostMortemMetrics(run)}
       </div>
 
       <div class="chart-wrap">
         <p class="section-label">Economic Trajectory Across ${run.history.length - 1} Played Turns</p>
         ${chartSvg}
         <div class="chart-legend">
-          <span><span class="legend-dot" style="background:#2b4c7e"></span>Nominal GDP</span>
-          <span><span class="legend-dot" style="background:#244a32"></span>Real Capital</span>
-          <span><span class="legend-dot" style="background:#8a6a24"></span>Money Supply</span>
-          <span><span class="legend-dot" style="background:#7c231c"></span>Visible Inflation</span>
+          <span><span class="legend-dot" style="background:#1e4e8c"></span>Nominal GDP</span>
+          <span><span class="legend-dot" style="background:#1b5e42"></span>Real Capital</span>
+          <span><span class="legend-dot" style="background:#94600c"></span>Money Supply</span>
+          <span><span class="legend-dot" style="background:#9e2a2b"></span>Visible Inflation</span>
         </div>
       </div>
 
@@ -501,19 +503,21 @@ function render(): void {
 
   root.innerHTML = `
     <div class="shell">
-      <header class="masthead">
-        <div class="masthead-brand">
-          <span class="masthead-kicker">${mastheadKicker}</span>
-          <h1 class="masthead-title">The Aurelia Standard</h1>
+      <header class="masthead ${isOvertime ? "is-overtime" : ""}">
+        <div class="masthead-top">
+          <div class="masthead-brand">
+            <h1 class="masthead-title">The Aurelia Standard</h1>
+            <span class="masthead-subtitle">${mastheadKicker}</span>
+          </div>
+          <button class="btn btn-ghost masthead-restart" id="restart-btn" ${state.submitting ? "disabled" : ""}>Restart</button>
         </div>
         <div class="masthead-meta">
-          <span class="meta-pill">Year ${cal.year}, Q${cal.quarter} — Turn ${state.run.turn}/${state.run.maxTurns}</span>
-          <span class="meta-pill ${highlightStatusPill ? "election-soon" : ""}">
+          <span class="meta-item">Year ${cal.year}, Q${cal.quarter} · Turn ${state.run.turn}/${state.run.maxTurns}</span>
+          <span class="meta-item ${highlightStatusPill ? "election-soon" : ""}">
             ${escapeHtml(
               formatElectionCountdown(state.run.turn, state.run.maxTurns, state.run.phase),
             )}
           </span>
-          <button class="btn" id="restart-btn" ${state.submitting ? "disabled" : ""}>Restart</button>
         </div>
       </header>
       <main>

@@ -369,9 +369,9 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
 
   return `
     ${renderStatusStrip(run)}
-    <div class="mobile-tabs">
-      <button class="tab-btn ${controls.mobileTab === "briefings" ? "active" : ""}" data-tab="briefings">Briefing Desk</button>
-      <button class="tab-btn ${controls.mobileTab === "decisions" ? "active" : ""}" data-tab="decisions">Decision Desk</button>
+    <div class="mobile-tabs" role="tablist" aria-label="Cabinet Views">
+      <button type="button" role="tab" aria-selected="${controls.mobileTab === "briefings"}" class="tab-btn ${controls.mobileTab === "briefings" ? "active" : ""}" data-tab="briefings">Briefing Desk</button>
+      <button type="button" role="tab" aria-selected="${controls.mobileTab === "decisions"}" class="tab-btn ${controls.mobileTab === "decisions" ? "active" : ""}" data-tab="decisions">Decision Desk</button>
     </div>
 
     <div class="desk-grid">
@@ -485,17 +485,19 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
           </div>
         </div>
 
-        ${
-          !fundability.isFundable
-            ? `<button class="btn btn-danger" id="declare-default-btn" ${controls.submitting ? "disabled" : ""}>
-                ${controls.submitting ? "Declaring Default..." : "Declare Sovereign Default"}
-              </button>`
-            : `<button class="btn btn-primary" id="advance-turn-btn" ${controls.submitting || !budget.isFunded ? "disabled" : ""}>
-                ${controls.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Advance Turn"}
-              </button>`
-        }
+        <div class="desk-action-bar">
+          ${
+            !fundability.isFundable
+              ? `<button class="btn btn-danger" id="declare-default-btn" ${controls.submitting ? "disabled" : ""}>
+                  ${controls.submitting ? "Declaring Default..." : "Declare Sovereign Default"}
+                </button>`
+              : `<button class="btn btn-primary" id="advance-turn-btn" ${controls.submitting || !budget.isFunded ? "disabled" : ""}>
+                  ${controls.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Advance Turn"}
+                </button>`
+          }
 
-        ${controls.error ? `<p class="error-text">${escapeHtml(controls.error)}</p>` : ""}
+          ${controls.error ? `<p class="error-text">${escapeHtml(controls.error)}</p>` : ""}
+        </div>
       </section>
     </div>
   `;
