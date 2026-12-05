@@ -484,4 +484,44 @@ describe("renderActiveDesk", () => {
     expect(overtimeHtml).toContain("EMERGENCY DECREE");
     expect(overtimeHtml).toContain("is-overtime-stamp");
   });
+
+  it("renders calm persona portraits on Quarter 1, preserves all Briefing text, and includes zero audio", () => {
+    const run = makeActiveRun("fiat-trap-4y");
+    const html = renderActiveDesk(run, makeControls(run));
+
+    expect(html).toContain('data-persona="press" data-mood="calm"');
+    expect(html).toContain('data-persona="treasury" data-mood="calm"');
+    expect(html).toContain('data-persona="guild" data-mood="calm"');
+    expect(html).toContain("Editor-in-Chief");
+    expect(html).toContain("Treasury Undersecretary");
+    expect(html).toContain("Merchant Guildmaster");
+    expect(html).toContain("Opening Dispatch");
+    expect(html).toContain("Parliament convenes.");
+    expect(html).toContain("Quarterly Outlook");
+    expect(html).toContain("Treasury balance is steady.");
+    expect(html).toContain("Market Wire");
+    expect(html).toContain("Trade remains orderly.");
+    expect(html).not.toContain('data-stamp="');
+    expect(html).not.toMatch(/<audio\b/i);
+  });
+
+  it("switches persona moods to strained and renders URGENT, CONFIDENTIAL, and CENSORED stamps", () => {
+    const overtimeCensoredRun = makeActiveRun("fiat-trap-4y", "crisis");
+    overtimeCensoredRun.phase = "AUTHORITARIAN_OVERTIME";
+    overtimeCensoredRun.flags.pressCensoredTurns = 2;
+
+    const overtimeHtml = renderActiveDesk(overtimeCensoredRun, makeControls(overtimeCensoredRun));
+    expect(overtimeHtml).toContain('data-persona="press" data-mood="strained"');
+    expect(overtimeHtml).toContain('data-persona="treasury" data-mood="strained"');
+    expect(overtimeHtml).toContain('data-persona="guild" data-mood="strained"');
+    expect(overtimeHtml).toContain('data-stamp="CENSORED"');
+    expect(overtimeHtml).toContain('data-stamp="URGENT"');
+
+    const confidentialRun = makeActiveRun("fiat-trap-4y", "routine");
+    confidentialRun.vars.foreignDebt = 300;
+    confidentialRun.flags.goldStandardActive = false;
+
+    const confidentialHtml = renderActiveDesk(confidentialRun, makeControls(confidentialRun));
+    expect(confidentialHtml).toContain('data-stamp="CONFIDENTIAL"');
+  });
 });

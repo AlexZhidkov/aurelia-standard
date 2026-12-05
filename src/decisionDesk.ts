@@ -1,3 +1,7 @@
+import {
+  getBriefingPersonaViewModel,
+  type BriefingPersonaViewModel,
+} from "./briefingPersonas.ts";
 import type { DecreeBeatState } from "./decreeBeat.ts";
 import {
   evaluateTurnFundability,
@@ -291,6 +295,25 @@ export function renderBudgetLedger(
   `;
 }
 
+function renderBriefingPersonaRow(
+  persona: BriefingPersonaViewModel,
+  headerHtml = "",
+): string {
+  const stampHtml = persona.stamp
+    ? `<span class="briefing-stamp stamp-${persona.stamp.toLowerCase()}" data-stamp="${persona.stamp}">${persona.stamp}</span>`
+    : "";
+  return `
+    <div class="briefing-persona-row">
+      <div class="briefing-portrait-frame${persona.mood === "strained" ? " is-strained" : ""}"><img class="briefing-portrait" src="${escapeHtml(persona.portraitSrc)}" alt="${escapeHtml(persona.portraitAlt)}" width="56" height="56" loading="eager" decoding="async" data-persona="${persona.channel}" data-mood="${persona.mood}" /></div>
+      <div class="briefing-persona-meta">
+        ${headerHtml}
+        <span class="briefing-persona-role">${escapeHtml(persona.roleLabel)}</span>
+      </div>
+      ${stampHtml}
+    </div>
+  `;
+}
+
 export function renderActiveDesk(
   run: GameRun,
   controls: DecisionDeskControls,
@@ -372,6 +395,9 @@ export function renderActiveDesk(
       </label>`;
 
   const cal = formatTurnCalendar(run.turn, run.maxTurns);
+  const pressPersona = getBriefingPersonaViewModel("press", run);
+  const treasuryPersona = getBriefingPersonaViewModel("treasury", run);
+  const guildPersona = getBriefingPersonaViewModel("guild", run);
   const briefingsHidden = controls.mobileTab !== "briefings" ? "mobile-hidden" : "";
   const decisionsHidden = controls.mobileTab !== "decisions" ? "mobile-hidden" : "";
   const statusStripHtml = renderStatusStrip(
@@ -407,6 +433,7 @@ export function renderActiveDesk(
                 : `Year ${cal.year}, Q${cal.quarter} Dispatch`
             }</span>
           </div>
+          ${renderBriefingPersonaRow(pressPersona)}
           <h2 class="chronicle-headline">${escapeHtml(briefings.press.headline ?? "Republic Bulletin")}</h2>
           ${
             briefings.press.subhead
@@ -417,13 +444,19 @@ export function renderActiveDesk(
         </article>
 
         <article class="memo-card">
-          <div class="memo-header">Ministry of the Treasury — Confidential Memo</div>
+          ${renderBriefingPersonaRow(
+            treasuryPersona,
+            '<div class="memo-header">Ministry of the Treasury — Confidential Memo</div>',
+          )}
           <p class="memo-subject">${escapeHtml(briefings.treasury.subject ?? "Fiscal Outlook")}</p>
           <p class="memo-body">${escapeHtml(briefings.treasury.body)}</p>
         </article>
 
         <article class="guild-card">
-          <div class="guild-header">Merchant Guild — Telegram Dispatch</div>
+          ${renderBriefingPersonaRow(
+            guildPersona,
+            '<div class="guild-header">Merchant Guild — Telegram Dispatch</div>',
+          )}
           <p class="guild-subject">${escapeHtml(briefings.guild.subject ?? "Market Wire")}</p>
           <p class="guild-body">${escapeHtml(briefings.guild.body)}</p>
         </article>

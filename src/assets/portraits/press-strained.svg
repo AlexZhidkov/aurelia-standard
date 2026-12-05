@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternTransform="rotate(35)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#121820" stroke-width="0.9" stroke-opacity="0.35" />
+    </pattern>
+    <pattern id="cross" width="6" height="6" patternTransform="rotate(-35)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#121820" stroke-width="0.8" stroke-opacity="0.28" />
+    </pattern>
+  </defs>
+  <rect width="256" height="256" fill="#f5f6f4" />
+  <!-- Shoulders & suit (slightly disheveled, loosened collar/tie) -->
+  <path d="M22 256 C28 205, 58 186, 94 178 L128 192 L162 178 C198 186, 228 205, 234 256 Z" fill="#121820" />
+  <path d="M22 256 C28 205, 58 186, 94 178 L128 192 L162 178 C198 186, 228 205, 234 256 Z" fill="url(#hatch)" />
+  <!-- Shirt V-opening (loosened) -->
+  <polygon points="100,178 128,236 156,178 144,170 112,170" fill="#f5f6f4" stroke="#121820" stroke-width="2" />
+  <!-- Loosened tie -->
+  <polygon points="122,184 134,184 138,242 128,252 118,242" fill="#121820" />
+  <path d="M114,174 L126,188 L120,192 L104,178 Z" fill="#f5f6f4" stroke="#121820" stroke-width="1.8" />
+  <path d="M142,174 L130,188 L136,192 L152,178 Z" fill="#f5f6f4" stroke="#121820" stroke-width="1.8" />
+  <!-- Neck -->
+  <path d="M107,148 L107,178 Q128,188 149,178 L149,148 Z" fill="#f5f6f4" stroke="#121820" stroke-width="2" />
+  <path d="M107,154 Q128,166 149,154 L149,168 Q128,176 107,168 Z" fill="url(#hatch)" />
+  <!-- Ears -->
+  <path d="M84,104 C74,102 72,126 85,130" fill="#f5f6f4" stroke="#121820" stroke-width="2" />
+  <path d="M172,104 C182,102 184,126 171,130" fill="#f5f6f4" stroke="#121820" stroke-width="2" />
+  <!-- Head -->
+  <path d="M84,96 C84,54 102,40 128,40 C154,40 172,54 172,96 C172,134 152,162 128,162 C104,162 84,134 84,96 Z" fill="#f5f6f4" stroke="#121820" stroke-width="2.4" />
+  <!-- Side shading -->
+  <path d="M152,68 C166,82 168,128 144,154 C158,144 170,124 170,96 C170,76 162,64 152,68 Z" fill="url(#cross)" />
+  <!-- Hair (tousled) -->
+  <path d="M82,96 C78,62 96,34 128,34 C158,34 176,56 174,94 C166,74 156,64 140,62 C122,60 102,68 88,88 Z" fill="#121820" />
+  <path d="M96,48 Q124,38 152,48" fill="none" stroke="#f5f6f4" stroke-width="1.2" stroke-opacity="0.6" />
+  <!-- Furrowed brow lines -->
+  <path d="M118,74 L118,86 M128,72 L128,87 M138,74 L138,86" stroke="#121820" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M97,89 Q110,83 122,92" fill="none" stroke="#121820" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M159,89 Q146,83 134,92" fill="none" stroke="#121820" stroke-width="2.6" stroke-linecap="round" />
+  <!-- Round wire spectacles -->
+  <circle cx="109" cy="105" r="13.5" fill="none" stroke="#121820" stroke-width="2.2" />
+  <circle cx="147" cy="105" r="13.5" fill="none" stroke="#121820" stroke-width="2.2" />
+  <path d="M122.5,105 Q128,101 133.5,105" fill="none" stroke="#121820" stroke-width="2" />
+  <line x1="84" y1="103" x2="95.5" y2="105" stroke="#121820" stroke-width="1.8" />
+  <line x1="160.5" y1="105" x2="172" y2="103" stroke="#121820" stroke-width="1.8" />
+  <!-- Eyes (intense, weary) -->
+  <ellipse cx="109" cy="105" rx="4" ry="2.8" fill="#121820" />
+  <ellipse cx="147" cy="105" rx="4" ry="2.8" fill="#121820" />
+  <path d="M99,113 Q109,117 119,113" fill="none" stroke="#121820" stroke-width="1.1" />
+  <path d="M137,113 Q147,117 157,113" fill="none" stroke="#121820" stroke-width="1.1" />
+  <!-- Nose -->
+  <path d="M128,104 L124,125 Q128,129 133,125" fill="none" stroke="#121820" stroke-width="1.9" stroke-linecap="round" />
+  <!-- Tense downturned mouth & nasolabial lines -->
+  <path d="M111,126 Q107,136 105,144" fill="none" stroke="#121820" stroke-width="1.2" />
+  <path d="M145,126 Q149,136 151,144" fill="none" stroke="#121820" stroke-width="1.2" />
+  <path d="M114,142 Q128,136 142,142" fill="none" stroke="#121820" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M121,149 Q128,151 135,149" fill="none" stroke="#121820" stroke-width="1.3" />
+</svg>
