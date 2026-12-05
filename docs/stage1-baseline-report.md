@@ -1,9 +1,9 @@
 # Stage 1 Baseline Simulation Report (`fiat-trap-4y` Unmodified Engine)
 
-- **Generated:** 2026-12-03T10:27:25.213Z
+- **Generated:** 2026-12-03T10:31:05.109Z
 - **Fixture:** `/home/alex/Source/aurelia-standard/scripts/fixtures/fiat-trap-4y-events.json` (44 events)
 - **Seeds:** `1..1000` (1000 seeds per agent)
-- **Total Runtime:** 3.63s
+- **Total Runtime:** 3.55s
 - **Dead Seeds (Tier 3 dies <= Turn 6):** 0
 
 ## 1. Outcome Distributions Across Agent Tiers

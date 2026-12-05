@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-03T10:27:25.213Z",
+  "generatedAt": "2026-12-03T10:31:05.109Z",
   "fixturePath": "/home/alex/Source/aurelia-standard/scripts/fixtures/fiat-trap-4y-events.json",
   "eventCount": 44,
   "seedSpec": "1..1000",
   "seedCount": 1000,
-  "durationMs": 3628,
+  "durationMs": 3553,
   "deadSeedCount": 0,
   "deadSeeds": [],
   "agents": [
