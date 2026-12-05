@@ -148,7 +148,7 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
           badge,
           title: "Pyrrhic Victory Consumed by Hyperinflation",
           detail:
-            "The Turn 16 stimulus secured re-election, but second-term money printing and dictatorial decrees could not outrun the currency's destruction.",
+            "The Year 4, Q4 stimulus secured re-election, but second-term money printing and dictatorial decrees could not outrun the currency's destruction.",
           tone: "collapse",
         };
       case "ECONOMIC_COLLAPSE_CAPITAL":
@@ -156,7 +156,7 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
           badge,
           title: "Pyrrhic Victory Ended in Capital Ruin",
           detail:
-            "Buying re-election at Turn 16 unleashed runaway inflation and hollowed out the Republic's productive base; emergency rationing and asset seizures accelerated the collapse.",
+            "Buying re-election in Year 4, Q4 unleashed runaway inflation and hollowed out the Republic's productive base; emergency rationing and asset seizures accelerated the collapse.",
           tone: "collapse",
         };
       case "POLITICAL_COUP":
@@ -164,7 +164,7 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
           badge,
           title: "Pyrrhic Re-election Overthrown",
           detail:
-            "Turn 16 stimulus could not buy lasting legitimacy; second-term hyperinflation, press censorship, and shortages provoked a military coup.",
+            "Year 4, Q4 stimulus could not buy lasting legitimacy; second-term hyperinflation, press censorship, and shortages provoked a military coup.",
           tone: "collapse",
         };
       case "SOVEREIGN_DEFAULT":
@@ -172,7 +172,7 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
           badge,
           title: "Pyrrhic Victory Ended in Sovereign Default",
           detail:
-            "Buying re-election at Turn 16 piled debt service onto a shrinking real economy until foreign creditors cut off lending and the regime defaulted on its obligations.",
+            "Buying re-election in Year 4, Q4 piled debt service onto a shrinking real economy until foreign creditors cut off lending and the regime defaulted on its obligations.",
           tone: "collapse",
         };
       case "REGIME_COLLAPSE":
@@ -181,7 +181,7 @@ export function describePostMortemVerdict(run: GameRun): PostMortemVerdict {
           badge,
           title: "The Road to Serfdom Complete",
           detail:
-            "The Turn 16 Pyrrhic re-election trapped the Republic in escalating inflation and authoritarian decrees until the regime collapsed under its own weight.",
+            "The Year 4, Q4 Pyrrhic re-election trapped the Republic in escalating inflation and authoritarian decrees until the regime collapsed under its own weight.",
           tone: "collapse",
         };
     }
@@ -201,9 +201,9 @@ export function formatElectionCountdown(
   const cal = formatTurnCalendar(turn, maxTurns);
   const label = maxTurns <= 16 ? "Year 4 Election" : `Election #${cal.electionNumber}`;
   if (cal.quartersToElection === 0) {
-    return `${label} This Turn`;
+    return `${label} This Quarter`;
   }
-  const unit = cal.quartersToElection === 1 ? "Turn" : "Turns";
+  const unit = cal.quartersToElection === 1 ? "Quarter" : "Quarters";
   return `${cal.quartersToElection} ${unit} to ${label}`;
 }
 

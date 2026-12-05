@@ -3,6 +3,7 @@ import {
   formatChoiceApprovalDelta,
   formatChoiceSummary,
   formatChoiceTreasuryDelta,
+  formatTurnCalendar,
   projectQuarterlyBudget,
   type QuarterlyBudgetProjection,
   type TurnFundability,
@@ -156,7 +157,7 @@ export function renderForeignLoanToggle(
   if (debtRepaid > 0) {
     return `<label class="lever-toggle disabled">
         <input type="checkbox" id="lever-foreign-loan" disabled />
-        <span><strong>International Bank Loan (Unavailable — Repaying Debt)</strong> — Foreign debt cannot be borrowed and repaid in the same turn.</span>
+        <span><strong>International Bank Loan (Unavailable — Repaying Debt)</strong> — Foreign debt cannot be borrowed and repaid in the same quarter.</span>
       </label>`;
   }
 
@@ -199,7 +200,7 @@ export function renderRepayDebtControl(
     !takeForeignLoan && ((hasHigherStep && nextCandidate === null) || (budget.debtRepaid > 0 && !budget.isFunded));
 
   const hint = takeForeignLoan
-    ? "Unavailable while taking an International Bank Loan this turn."
+    ? "Unavailable while taking an International Bank Loan this quarter."
     : nextWouldOverdraw
       ? `Further repayment would overdraw Treasury. Remaining debt: ${Math.round(foreignDebt)}.`
       : foreignDebt % 50 !== 0
@@ -282,7 +283,7 @@ export function renderBudgetLedger(
         ${renderBudgetRow("quantitative-easing", "Quantitative Easing", qe.text, qe.tone)}
         ${renderBudgetRow("international-loan", "International Bank Loan", loan.text, loan.tone)}
         ${budget.debtRepaid > 0 ? renderBudgetRow("debt-repayment", "Foreign Debt Repayment", repayment.text, repayment.tone) : ""}
-        ${renderBudgetRow("projected-balance", "Projected End-of-Turn Balance", String(projectedRounded), projectedTone, true)}
+        ${renderBudgetRow("projected-balance", "Projected End-of-Quarter Balance", String(projectedRounded), projectedTone, true)}
       </dl>
       ${shortfallAlert}
     </section>
@@ -354,16 +355,18 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
     .join("");
 
   const priceControlsActive = run.flags.priceControlsTurnsLeft > 0;
+  const priceControlsUnit = run.flags.priceControlsTurnsLeft === 1 ? "quarter" : "quarters";
   const priceControlsHtml = priceControlsActive
     ? `<label class="lever-toggle disabled">
         <input type="checkbox" id="lever-price-controls" checked disabled />
-        <span><strong>Anti-Price-Gouging Act (Active — ${run.flags.priceControlsTurnsLeft} turn(s) remaining)</strong> — Official consumer price growth is currently capped at 2%.</span>
+        <span><strong>Anti-Price-Gouging Act (Active — ${run.flags.priceControlsTurnsLeft} ${priceControlsUnit} remaining)</strong> — Official consumer price growth is currently capped at 2%.</span>
       </label>`
     : `<label class="lever-toggle">
         <input type="checkbox" id="lever-price-controls" ${controls.enactPriceControls ? "checked" : ""} />
-        <span><strong>Enact Anti-Price-Gouging Act (2 Turns)</strong> — Cap official consumer price growth at 2% to stabilize living costs.</span>
+        <span><strong>Enact Anti-Price-Gouging Act (2 Quarters)</strong> — Cap official consumer price growth at 2% to stabilize living costs.</span>
       </label>`;
 
+  const cal = formatTurnCalendar(run.turn, run.maxTurns);
   const briefingsHidden = controls.mobileTab !== "briefings" ? "mobile-hidden" : "";
   const decisionsHidden = controls.mobileTab !== "decisions" ? "mobile-hidden" : "";
 
@@ -381,8 +384,8 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
             <span>The Aurelia Chronicle</span>
             <span>${
               (run.flags.pressCensoredTurns ?? 0) > 0
-                ? `State-Approved Dispatch · Turn ${run.turn}`
-                : `Turn ${run.turn} Dispatch`
+                ? `State-Approved Dispatch · Year ${cal.year}, Q${cal.quarter}`
+                : `Year ${cal.year}, Q${cal.quarter} Dispatch`
             }</span>
           </div>
           <h2 class="chronicle-headline">${escapeHtml(briefings.press.headline ?? "Republic Bulletin")}</h2>
@@ -492,7 +495,7 @@ export function renderActiveDesk(run: GameRun, controls: DecisionDeskControls): 
                   ${controls.submitting ? "Declaring Default..." : "Declare Sovereign Default"}
                 </button>`
               : `<button class="btn btn-primary" id="advance-turn-btn" ${controls.submitting || !budget.isFunded ? "disabled" : ""}>
-                  ${controls.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Advance Turn"}
+                  ${controls.submitting ? "Dispatching Orders..." : "Enact Policy &amp; Close Quarterly Session"}
                 </button>`
           }
 

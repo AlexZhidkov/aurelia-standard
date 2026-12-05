@@ -1,5 +1,10 @@
-import { getNominalGdp, NOMINAL_GDP_CAPITAL_SCALE } from "./engine.ts";
+import { formatTurnCalendar, getNominalGdp, NOMINAL_GDP_CAPITAL_SCALE } from "./engine.ts";
 import type { TurnHistoryEntry } from "./types.ts";
+
+function formatCompactQuarter(turn: number): string {
+  const cal = formatTurnCalendar(turn, 16);
+  return `Y${cal.year} Q${cal.quarter}`;
+}
 
 export function renderPostMortemChartSvg(
   history: TurnHistoryEntry[],
@@ -15,7 +20,7 @@ export function renderPostMortemChartSvg(
   const plotH = height - padTop - padBottom;
 
   if (history.length <= 1) {
-    return `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Economic history chart"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#4e5a65" font-family="DM Sans, system-ui, sans-serif" font-size="13">Insufficient turns recorded</text></svg>`;
+    return `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="Economic history chart"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="#4e5a65" font-family="DM Sans, system-ui, sans-serif" font-size="13">Insufficient quarters recorded</text></svg>`;
   }
 
   const maxMoney = Math.max(1500, ...history.map((h) => h.moneySupply));
@@ -67,7 +72,7 @@ export function renderPostMortemChartSvg(
     }
     if (t16Idx > 0 && t16Idx < history.length - 1) {
       const bx = xFor(t16Idx);
-      const label = "T16 · Term 2";
+      const label = "Y4 Q4 · Term 2";
       const alignEnd = bx > padLeft + plotW - 72;
       const anchor = alignEnd ? "end" : "start";
       const textX = alignEnd
@@ -88,8 +93,8 @@ export function renderPostMortemChartSvg(
       <polyline data-series="nominal-gdp" fill="none" stroke="#1e4e8c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${nominalGdpPoints}" />
       <polyline data-series="real-capital" fill="none" stroke="#1b5e42" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${capitalPoints}" />
       <polyline data-series="inflation" fill="none" stroke="#9e2a2b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${inflationPoints}" />
-      <text x="${padLeft}" y="${height - 10}" font-family="DM Sans, system-ui, sans-serif" font-size="11" font-weight="500" fill="#4e5a65">Turn ${firstTurn}</text>
-      <text x="${padLeft + plotW}" y="${height - 10}" text-anchor="end" font-family="DM Sans, system-ui, sans-serif" font-size="11" font-weight="500" fill="#4e5a65">Turn ${lastTurn}</text>
+      <text x="${padLeft}" y="${height - 10}" font-family="DM Sans, system-ui, sans-serif" font-size="11" font-weight="500" fill="#4e5a65">${formatCompactQuarter(firstTurn)}</text>
+      <text x="${padLeft + plotW}" y="${height - 10}" text-anchor="end" font-family="DM Sans, system-ui, sans-serif" font-size="11" font-weight="500" fill="#4e5a65">${formatCompactQuarter(lastTurn)}</text>
       <text x="${padLeft - 8}" y="${padTop + 8}" text-anchor="end" font-family="DM Sans, system-ui, sans-serif" font-size="10" fill="#4e5a65">High</text>
       <text x="${padLeft - 8}" y="${padTop + plotH}" text-anchor="end" font-family="DM Sans, system-ui, sans-serif" font-size="10" fill="#4e5a65">0</text>
     </svg>

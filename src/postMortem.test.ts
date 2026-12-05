@@ -89,7 +89,8 @@ describe("describePostMortemVerdict", () => {
       const verdict = describePostMortemVerdict(run);
       expect(verdict.tone).toBe("collapse");
       expect(verdict.badge).toBe("Road to Serfdom");
-      expect(verdict.detail).toMatch(/Turn 16|re-election|Pyrrhic/i);
+      expect(verdict.detail).toMatch(/Year 4, Q4|re-election|Pyrrhic/i);
+      expect(verdict.detail).not.toContain("Turn 16");
       expect(verdict.detail).not.toContain("fiat-trap-4y");
       expect(verdict.detail).not.toContain("mvp-first-cut-8y");
     }
@@ -138,15 +139,15 @@ describe("describePostMortemVerdict", () => {
 
 describe("formatElectionCountdown", () => {
   it("formats 4-year cycle countdowns", () => {
-    expect(formatElectionCountdown(1, 16)).toBe("15 Turns to Year 4 Election");
-    expect(formatElectionCountdown(15, 16)).toBe("1 Turn to Year 4 Election");
-    expect(formatElectionCountdown(16, 16)).toBe("Year 4 Election This Turn");
+    expect(formatElectionCountdown(1, 16)).toBe("15 Quarters to Year 4 Election");
+    expect(formatElectionCountdown(15, 16)).toBe("1 Quarter to Year 4 Election");
+    expect(formatElectionCountdown(16, 16)).toBe("Year 4 Election This Quarter");
   });
 
   it("formats 8-year cycle countdowns", () => {
-    expect(formatElectionCountdown(7, 32)).toBe("9 Turns to Election #1");
-    expect(formatElectionCountdown(16, 32)).toBe("Election #1 This Turn");
-    expect(formatElectionCountdown(20, 32)).toBe("12 Turns to Election #2");
+    expect(formatElectionCountdown(7, 32)).toBe("9 Quarters to Election #1");
+    expect(formatElectionCountdown(16, 32)).toBe("Election #1 This Quarter");
+    expect(formatElectionCountdown(20, 32)).toBe("12 Quarters to Election #2");
   });
 
   it("formats AUTHORITARIAN_OVERTIME header label", () => {
@@ -180,35 +181,35 @@ function makeHistory(turns: number): TurnHistoryEntry[] {
 describe("renderPostMortemChartSvg", () => {
   it("renders variable-length Term 1 runs (5 and 16 turns) without Term 2 boundary marker or scenario IDs", () => {
     const svg5 = renderPostMortemChartSvg(makeHistory(5));
-    expect(svg5).toContain("Turn 1");
-    expect(svg5).toContain("Turn 5");
-    expect(svg5).not.toContain("T16 · Term 2");
+    expect(svg5).toContain("Y1 Q1");
+    expect(svg5).toContain("Y2 Q1");
+    expect(svg5).not.toContain("Y4 Q4 · Term 2");
     expect(svg5).not.toContain("fiat-trap-4y");
     expect(svg5).not.toContain("mvp-first-cut-8y");
 
     const svg16 = renderPostMortemChartSvg(makeHistory(16));
-    expect(svg16).toContain("Turn 1");
-    expect(svg16).toContain("Turn 16");
-    expect(svg16).not.toContain("T16 · Term 2");
+    expect(svg16).toContain("Y1 Q1");
+    expect(svg16).toContain("Y4 Q4");
+    expect(svg16).not.toContain("Y4 Q4 · Term 2");
   });
 
   it("renders variable-length Overtime runs (17, 22, and 32 turns) with Term 2 boundary marker and no scenario IDs", () => {
     const svg17 = renderPostMortemChartSvg(makeHistory(17), { isOvertime: true });
-    expect(svg17).toContain("Turn 1");
-    expect(svg17).toContain("Turn 17");
-    expect(svg17).toContain("T16 · Term 2");
+    expect(svg17).toContain("Y1 Q1");
+    expect(svg17).toContain("Y5 Q1");
+    expect(svg17).toContain("Y4 Q4 · Term 2");
     expect(svg17).not.toContain("fiat-trap-4y");
     expect(svg17).not.toContain("mvp-first-cut-8y");
 
     const svg22 = renderPostMortemChartSvg(makeHistory(22), { isOvertime: true });
-    expect(svg22).toContain("Turn 1");
-    expect(svg22).toContain("Turn 22");
-    expect(svg22).toContain("T16 · Term 2");
+    expect(svg22).toContain("Y1 Q1");
+    expect(svg22).toContain("Y6 Q2");
+    expect(svg22).toContain("Y4 Q4 · Term 2");
 
     const svg32 = renderPostMortemChartSvg(makeHistory(32), { isOvertime: true });
-    expect(svg32).toContain("Turn 1");
-    expect(svg32).toContain("Turn 32");
-    expect(svg32).toContain("T16 · Term 2");
+    expect(svg32).toContain("Y1 Q1");
+    expect(svg32).toContain("Y8 Q4");
+    expect(svg32).toContain("Y4 Q4 · Term 2");
   });
 
   it("plots Nominal GDP alongside Real Capital, Money Supply, and Visible Inflation on a shared output baseline", () => {

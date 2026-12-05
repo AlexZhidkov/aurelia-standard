@@ -104,7 +104,10 @@ describe("renderActiveDesk", () => {
 
     expect(html).toContain('id="lever-price-controls"');
     expect(html).toMatch(/<input[^>]*id="lever-price-controls"[^>]*disabled/);
-    expect(html).toContain("2 turn(s) remaining");
+    expect(html).toContain("2 quarters remaining");
+    expect(html).toContain("Year 1, Q1 Dispatch");
+    expect(html).toContain("Enact Policy &amp; Close Quarterly Session");
+    expect(html).not.toMatch(/\bTurn\b|\bturn\(s\)/);
   });
 
   it("shows Enable Quantitative Easing when headroom is zero and unlocks the slider when clicked without Gold wording", () => {
@@ -197,7 +200,7 @@ describe("renderActiveDesk", () => {
     expect(initialHtml).toContain("Selected Policy Cost/Windfall");
     expect(initialHtml).toContain("Quantitative Easing");
     expect(initialHtml).toContain("International Bank Loan");
-    expect(initialHtml).toContain("Projected End-of-Turn Balance");
+    expect(initialHtml).toContain("Projected End-of-Quarter Balance");
 
     expect(initialHtml).toContain('data-budget-row="current-treasury"');
     expect(initialHtml).toContain('data-budget-row="projected-balance"');

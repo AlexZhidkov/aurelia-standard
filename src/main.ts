@@ -201,7 +201,7 @@ async function handleAdvanceTurn(): Promise<void> {
     (c) => c.id === state.selectedChoiceId,
   );
   if (!chosen) {
-    state.error = "Select a policy response before advancing the turn.";
+    state.error = "Select a policy response before closing the quarterly session.";
     render();
     return;
   }
@@ -324,7 +324,7 @@ async function handleAdvanceTurn(): Promise<void> {
     } else if (err instanceof InsufficientTreasuryError) {
       state.error = formatShortfallError(err.shortfall);
     } else {
-      state.error = "Unable to advance the turn right now. Please try again.";
+      state.error = "Unable to close the quarterly session right now. Please try again.";
     }
   } finally {
     state.submitting = false;
@@ -398,8 +398,12 @@ function renderPostMortem(run: GameRun): string {
   const auditCards = state.concepts
     .map((concept) => {
       const turns = turnsByTag.get(concept.id) ?? [];
+      const formattedQuarters = turns.map((t) => {
+        const c = formatTurnCalendar(t, run.maxTurns);
+        return `Y${c.year} Q${c.quarter}`;
+      });
       const turnText =
-        turns.length > 0 ? `Observed on Turns: ${turns.join(", ")}` : "Core Principle";
+        formattedQuarters.length > 0 ? `Observed in: ${formattedQuarters.join(", ")}` : "Core Principle";
       return `
         <article class="audit-card">
           <h4>${escapeHtml(concept.title)}</h4>
@@ -433,7 +437,7 @@ function renderPostMortem(run: GameRun): string {
       </div>
 
       <div class="chart-wrap">
-        <p class="section-label">Economic Trajectory Across ${run.history.length - 1} Played Turns</p>
+        <p class="section-label">Economic Trajectory Across ${run.history.length - 1} ${run.history.length - 1 === 1 ? "Quarter" : "Quarters"}</p>
         ${chartSvg}
         <div class="chart-legend">
           <span><span class="legend-dot" style="background:#1e4e8c"></span>Nominal GDP</span>
@@ -444,7 +448,7 @@ function renderPostMortem(run: GameRun): string {
       </div>
 
       <div>
-        <p class="section-label">Turn-by-Turn Austrian Concept Audit</p>
+        <p class="section-label">Quarterly Austrian Concept Audit</p>
         <div class="audit-grid">${auditCards}</div>
       </div>
     </section>
@@ -512,7 +516,7 @@ function render(): void {
           <button class="btn btn-ghost masthead-restart" id="restart-btn" ${state.submitting ? "disabled" : ""}>Restart</button>
         </div>
         <div class="masthead-meta">
-          <span class="meta-item">Year ${cal.year}, Q${cal.quarter} · Turn ${state.run.turn}/${state.run.maxTurns}</span>
+          <span class="meta-item">Year ${cal.year}, Q${cal.quarter}</span>
           <span class="meta-item ${highlightStatusPill ? "election-soon" : ""}">
             ${escapeHtml(
               formatElectionCountdown(state.run.turn, state.run.maxTurns, state.run.phase),

@@ -8,16 +8,16 @@ A 1930s political-economic strategy game where players govern the Republic of Au
 A self-contained playable configuration of the Republic of Aurelia defining term length, economic dynamics, victory/collapse rules, and its own Briefings and decision events.
 _Avoid_: mode, level, campaign
 
-**Turn**:
-One decision cycle in the Republic of Aurelia, currently mapped to one quarter (3 months), with term length defined by the active Scenario.
-_Avoid_: round, step
+**Quarter**:
+One three-month decision cycle in the Republic of Aurelia (displayed as `Year X, QY` / `YX QY`), with term length defined by the active Scenario.
+_Avoid_: turn, round, step
 
 **Authoritarian Overtime**:
 The conditional second term triggered by a Pyrrhic re-election in which runaway inflation forces dictatorial policy choices until inevitable regime collapse.
 _Avoid_: bonus round, sudden death, endless mode
 
 **Briefing**:
-The three in-character dispatches presented each Turn: *The Aurelia Chronicle*, *Treasury Memo*, and *Merchant Guild Dispatch*.
+The three in-character dispatches presented each Quarter: *The Aurelia Chronicle*, *Treasury Memo*, and *Merchant Guild Dispatch*.
 _Avoid_: report, news feed
 
 **Shock**:
@@ -29,15 +29,15 @@ A state-driven override triggered when a hidden economic threshold breaks (*Gold
 _Avoid_: emergency event
 
 **Cabinet Policy Card**:
-A routine governance dilemma presented on Turns when no Shock or Crisis fires.
+A routine governance dilemma presented on Quarters when no Shock or Crisis fires.
 _Avoid_: normal event, quest
 
 **Policy Lever**:
-A standing fiscal or monetary instrument (*Tax Rate*, *Quantitative Easing*, *International Bank Loan*, or *Anti-Price-Gouging Act*) used to fund obligations or manage economic pressure each Turn.
+A standing fiscal or monetary instrument (*Tax Rate*, *Quantitative Easing*, *International Bank Loan*, or *Anti-Price-Gouging Act*) used to fund obligations or manage economic pressure each Quarter.
 _Avoid_: Emergency Lever, cheat, bailout
 
 **Treasury**:
-The Republic's liquid cash reserve used to fund fixed upkeep, debt interest, and policy commitments each Turn.
+The Republic's liquid cash reserve used to fund fixed upkeep, debt interest, and policy commitments each Quarter.
 _Avoid_: cash, coffers, funds, bank account
 
 **Approval Rating**:
