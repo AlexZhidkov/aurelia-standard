@@ -64,6 +64,10 @@ _Avoid_: save file, session
 The brief (~1.2s), silent post-enactment beat after closing a Quarter—displaying the `DECREE ENACTED` (or `EMERGENCY DECREE`) ink stamp and Status Strip delta callouts before the next Quarter loads.
 _Avoid_: turn animation, transition screen, cutscene
 
+**Newsreel**:
+An edge-to-edge, full-screen silent video clip (up to 8–10s, skippable via Skip button or `Space`/`Esc`) triggered at most once per Quarter and once per Game Run on major regime, crisis, overtime, inauguration, or ending transitions—silently bypassed if the clip file is absent.
+_Avoid_: cutscene, intro video, trailer
+
 **Post-Mortem**:
 The end-of-run reveal showing hidden economic curves, Society Grade (S–F), and the Austrian Concept Audit.
 _Avoid_: game over screen, summary

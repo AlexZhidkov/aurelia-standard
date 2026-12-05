@@ -32,6 +32,12 @@ import {
   resolveTurn,
 } from "./engine.ts";
 import { ensureSignedIn, hasFirebaseConfig } from "./firebase.ts";
+import {
+  selectNewsreelForTransition,
+  type NewsreelStorage,
+  type NewsreelTransitionContext,
+} from "./newsreel.ts";
+import { playNewsreel } from "./newsreelPlayer.ts";
 import { bindSlideOnlySlider } from "./slideOnlySlider.ts";
 import {
   describePostMortemVerdict,
@@ -87,6 +93,20 @@ const state: AppState = {
 
 function resetDecisionControls(run: GameRun): void {
   Object.assign(state, createTurnDeskControls(run));
+}
+
+function getNewsreelStorage(): NewsreelStorage | null {
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+async function maybePlayNewsreel(context: NewsreelTransitionContext): Promise<void> {
+  const clipId = selectNewsreelForTransition(context, getNewsreelStorage());
+  if (!clipId) return;
+  await playNewsreel(clipId);
 }
 
 function playDecreeBeat(beat: DecreeBeatState): Promise<void> {
@@ -296,6 +316,12 @@ async function handleAdvanceTurn(): Promise<void> {
       await saveRun(state.uid, finishedRun);
       await loadPostMortemConcepts(finishedRun);
       await playDecreeBeat(createDecreeBeat(previousRun, resolved));
+      state.decreeBeat = null;
+      await maybePlayNewsreel({
+        type: "quarter_close",
+        previousRun,
+        resolvedRun: resolved,
+      });
       state.run = finishedRun;
       state.submitting = false;
       render();
@@ -322,11 +348,11 @@ async function handleAdvanceTurn(): Promise<void> {
     let nextBriefings = nextEvent.briefings;
     let addedBriefingIds: string[] = [];
 
+    const nextRegime = classifyRegime(resolved);
     if (!nextBriefings) {
-      const regime = classifyRegime(resolved);
       const fetched = await fetchRegimeBriefing(
         resolved.scenarioId,
-        regime,
+        nextRegime,
         resolved.usedBriefingIds,
       );
       nextBriefings = fetched.bundle;
@@ -354,6 +380,15 @@ async function handleAdvanceTurn(): Promise<void> {
 
     await saveRun(state.uid, nextRun);
     await playDecreeBeat(createDecreeBeat(previousRun, resolved));
+    state.decreeBeat = null;
+    await maybePlayNewsreel({
+      type: "quarter_close",
+      previousRun,
+      resolvedRun: resolved,
+      nextEventKind: selection.kind,
+      nextCrisisType: selection.crisisType,
+      nextRegime,
+    });
     state.run = nextRun;
     resetDecisionControls(nextRun);
     advanced = true;
@@ -383,16 +418,22 @@ async function handleDeclareDefault(): Promise<void> {
   state.error = null;
   render();
 
+  const previousRun = state.run;
   try {
-    const ended = resolveSovereignDefault(state.run);
+    const ended = resolveSovereignDefault(previousRun);
     const finishedRun: GameRun = {
       ...ended,
       currentEvent: null,
       currentBriefings: null,
     };
     await saveRun(state.uid, finishedRun);
-    state.run = finishedRun;
     await loadPostMortemConcepts(finishedRun);
+    await maybePlayNewsreel({
+      type: "quarter_close",
+      previousRun,
+      resolvedRun: finishedRun,
+    });
+    state.run = finishedRun;
   } catch (err) {
     console.error("Failed to declare Sovereign Default:", err);
     state.error = "Unable to record Sovereign Default right now. Please try again.";
@@ -409,16 +450,22 @@ async function handleRestart(): Promise<void> {
   state.concepts = [];
   render();
 
+  let startedRun: GameRun | null = null;
   try {
     const fresh = await createNewRun(state.uid);
     state.run = fresh;
     resetDecisionControls(fresh);
+    startedRun = fresh;
   } catch (err) {
     console.error("Failed to start a new term:", err);
     state.error = "Unable to start a new term right now. Please try again.";
   } finally {
     state.loading = false;
     render();
+  }
+
+  if (startedRun) {
+    await maybePlayNewsreel({ type: "start", run: startedRun });
   }
 }
 
@@ -662,9 +709,11 @@ async function init(): Promise<void> {
     const user = await ensureSignedIn();
     state.uid = user.uid;
 
+    let createdFreshRun = false;
     let run = await loadLatestRun(user.uid);
     if (!run) {
       run = await createNewRun(user.uid);
+      createdFreshRun = true;
     }
 
     state.run = run;
@@ -672,6 +721,12 @@ async function init(): Promise<void> {
       await loadPostMortemConcepts(run);
     } else {
       resetDecisionControls(run);
+    }
+    state.loading = false;
+    render();
+
+    if (createdFreshRun) {
+      await maybePlayNewsreel({ type: "start", run });
     }
   } catch (err) {
     console.error("Failed to load the Cabinet desk:", err);
