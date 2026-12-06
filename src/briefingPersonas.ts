@@ -1,9 +1,9 @@
-import guildCalmPortrait from "./assets/portraits/guild-calm.svg"; // Temporary SVG fallback; swap to .png after image-generation quota resets
-import guildStrainedPortrait from "./assets/portraits/guild-strained.svg"; // Temporary SVG fallback; swap to .png after image-generation quota resets
-import pressCalmPortrait from "./assets/portraits/press-calm.png";
-import pressStrainedPortrait from "./assets/portraits/press-strained.svg"; // Temporary SVG fallback; swap to .png after image-generation quota resets
-import treasuryCalmPortrait from "./assets/portraits/treasury-calm.png";
-import treasuryStrainedPortrait from "./assets/portraits/treasury-strained.svg"; // Temporary SVG fallback; swap to .png after image-generation quota resets
+import guildCalmPortrait from "./assets/portraits/guild-calm.webp";
+import guildStrainedPortrait from "./assets/portraits/guild-strained.webp";
+import pressCalmPortrait from "./assets/portraits/press-calm.webp";
+import pressStrainedPortrait from "./assets/portraits/press-strained.webp";
+import treasuryCalmPortrait from "./assets/portraits/treasury-calm.webp";
+import treasuryStrainedPortrait from "./assets/portraits/treasury-strained.webp";
 import { classifyRegime } from "./engine.ts";
 import type { BriefingChannel, GamePhase, GameRun, RegimeKey } from "./types.ts";
 
